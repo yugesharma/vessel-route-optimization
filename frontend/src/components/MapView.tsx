@@ -36,6 +36,12 @@ type MapViewProps = {
   setEndLocation: (value: string) => void
   basicRoutePoints: [number, number][]
   optimizedRoutePoints: [number, number][]
+  comparisonRoutePoints: [number, number][]
+  comparisonRouteLabel: string
+  comparisonRouteDistance: number | null
+  comparisonRouteTime: number | null
+  comparisonRouteFuel: number | null
+  comparisonRouteAvgSpeed: number | null
   optimizedRouteDistance: number | null
   optimizedRouteTime: number | null
   optimizedRouteFuel: number | null
@@ -49,6 +55,8 @@ type MapViewProps = {
   frontierNodes: [number, number][]
   currBestPath: [number, number][] | null
   generating: boolean
+  
+  
 }
 
 const exploredStyle={color:'yellow'}
@@ -86,11 +94,12 @@ function MapUpdater({
 }
 
 function MapView({showResults, startPoint, endPoint, setStartPoint, setEndPoint, 
-  setStartLocation, setEndLocation, basicRoutePoints, optimizedRoutePoints,
+  setStartLocation, setEndLocation, basicRoutePoints, optimizedRoutePoints, comparisonRoutePoints, comparisonRouteLabel,
+  comparisonRouteDistance, comparisonRouteTime, comparisonRouteFuel, comparisonRouteAvgSpeed,
   optimizedRouteDistance, optimizedRouteTime, optimizedRouteFuel, optimizedRouteAvgSpeed,
-  routeDistance, overlayReady, overlayDate, overlayHours, exploredBatches, currBestPath, generating }: MapViewProps) {
+  overlayReady, overlayDate, overlayHours, exploredBatches, currBestPath, generating }: MapViewProps) {
   const [selectingStart, setSelectingStart] = useState(true)
-  const [selectedRoute, setSelectedRoute] = useState<'basic' | 'optimized' | null>(null)
+  const [selectedRoute, setSelectedRoute] = useState<'comparison' | 'optimized' | null>(null)
   const hoverRef = useRef<HTMLDivElement>(null)
   const [selectedOverlayHour, setSelectedOverlayHour] = useState<number>(0)
   const [showWaveOverlay, setShowWaveOverlay] = useState(true)
@@ -161,16 +170,24 @@ function MapView({showResults, startPoint, endPoint, setStartPoint, setEndPoint,
     />
   ))}
 
-  {basicRoutePoints && basicRoutePoints.length > 0 && (
-  <Polyline positions={basicRoutePoints} pathOptions={{ color: 'blue', weight: selectedRoute === "basic" ? 7 : 3 }} eventHandlers={{
-    mouseover: () => {
-      setSelectedRoute("basic")
-    },
-    mouseout: () => {
-      setSelectedRoute(null)
-    },
- }}/>
-)}
+  {comparisonRoutePoints.length > 0 && (
+    <Polyline
+      positions={comparisonRoutePoints}
+      pathOptions={{
+        color: 'gray',
+        dashArray: '8, 6',
+        weight: selectedRoute === "comparison" ? 7 : 3
+      }}
+      eventHandlers={{
+        mouseover: () => {
+          setSelectedRoute("comparison")
+        },
+        mouseout: () => {
+          setSelectedRoute(null)
+        },
+      }}
+    />
+  )}
 
 
   {/* {frontierNodes && frontierNodes.length > 0 && (
@@ -196,26 +213,25 @@ function MapView({showResults, startPoint, endPoint, setStartPoint, setEndPoint,
 {selectedRoute && (
   <div className="route-info-panel">
   <strong>
-    {selectedRoute === "basic" ? "Basic Route" : "Optimized Route"}
+    {selectedRoute === "comparison" ? comparisonRouteLabel : "Current Optimized Route"}
   </strong>
 
-  {selectedRoute === "basic" && (
+  {selectedRoute === "comparison" && (
     <div>
-      <div>
-      Distance: {routeDistance?.toFixed(1)} nm
-    </div>
-    <div>
-      {routeDistance !== null && optimizedRouteAvgSpeed != null && (
         <div>
-          Time: {(routeDistance/optimizedRouteAvgSpeed).toFixed(1)} hours
-          </div>
-      )}
+            Distance: {comparisonRouteDistance?.toFixed(1) ?? 'N/A'} nm
+        </div>
+        <div>
+            Time: {comparisonRouteTime?.toFixed(1) ?? 'N/A'} hours
+        </div>
+        <div>
+            Fuel: {comparisonRouteFuel?.toFixed(1) ?? 'N/A'} kg
+        </div>
+        <div>
+            Average Speed: {comparisonRouteAvgSpeed?.toFixed(1) ?? 'N/A'} kn
+        </div>
     </div>
-  <div>
-    Average Speed: {optimizedRouteAvgSpeed?.toFixed(1)} kn
-  </div>
-    </div>
-  )}
+)}
 
   {selectedRoute === "optimized" && (
     <div>

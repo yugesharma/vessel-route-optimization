@@ -11,31 +11,98 @@ type ResultsSidebarProps = {
   optimizedRouteTime: number | null
   optimizedRouteFuel: number | null
   optimizedRouteAvgSpeed: number | null
+  comparisonRouteLabel: string
+  comparisonRouteDistance: number | null
+  comparisonRouteTime: number | null
+  comparisonRouteFuel: number | null
+  comparisonRouteAvgSpeed: number | null
   fuelTimeWeight: number
   setFuelTimeWeight: (value: number) => void
   maxWaveHeight: number
   setMaxWaveHeight: (value: number) => void
-  basicRoute: [number, number][]
+  comparisonRoute: [number, number][]
   optimizedRoute:[number, number][]
   generating: boolean
   generateRoute: () => void
   onBack: () => void
+  comparisonRouteFuelTimeWeight: number | null
+  comparisonRouteMaxWaveHeight: number | null
+  currentRouteFuelTimeWeight: number | null
+  currentRouteMaxWaveHeight: number | null
+  comparisonRouteUnsafe: number | null
+  comparisonRouteUnfeasible: number | null
+
 }
 
-function ResultsSidebar({startPoint, endPoint, dateTime, optimizedRouteDistance, optimizedRouteTime, optimizedRouteFuel, optimizedRouteAvgSpeed, fuelTimeWeight, setFuelTimeWeight, maxWaveHeight, setMaxWaveHeight, basicRoute, optimizedRoute, generating, generateRoute, onBack}: ResultsSidebarProps) {
+function ResultsSidebar({startPoint, endPoint, dateTime, optimizedRouteDistance, optimizedRouteTime, optimizedRouteFuel, 
+    optimizedRouteAvgSpeed, comparisonRouteLabel, comparisonRouteDistance, comparisonRouteTime, comparisonRouteFuel, comparisonRouteAvgSpeed,
+    fuelTimeWeight, setFuelTimeWeight, maxWaveHeight, setMaxWaveHeight, comparisonRoute, optimizedRoute, 
+    generating, generateRoute, onBack, comparisonRouteFuelTimeWeight, comparisonRouteMaxWaveHeight, currentRouteFuelTimeWeight, 
+    currentRouteMaxWaveHeight, comparisonRouteUnsafe, comparisonRouteUnfeasible}: ResultsSidebarProps) {
     const departureDate = new Date(dateTime)
     const arrivalDate = optimizedRouteTime !== null ? new Date(departureDate.getTime() + optimizedRouteTime * 3.6e6) : null
     const [downloadMenuOpen,setDownloadMenuOpen]=useState(false)
+    const distanceChange =
+    comparisonRouteDistance !== null && optimizedRouteDistance !== null
+        ? optimizedRouteDistance - comparisonRouteDistance
+        : null
 
-    function downloadRoute(e:string):void {
-        let res=''
-        if (e=='basic') res=DownloadRoute({routePoints:basicRoute,routeType:e})
-        if (e=='optimized') res=DownloadRoute({routePoints:optimizedRoute,routeType:e})
-        
-        if (res=='done') setDownloadMenuOpen(!downloadMenuOpen) 
+    const timeChange =
+        comparisonRouteTime !== null && optimizedRouteTime !== null
+            ? optimizedRouteTime - comparisonRouteTime
+            : null
+
+    const fuelChange =
+        comparisonRouteFuel !== null && optimizedRouteFuel !== null
+            ? optimizedRouteFuel - comparisonRouteFuel
+            : null
+
+    function formatChange(value: number | null, unit: string): string {
+        if (value === null) return 'N/A'
+        const prefix = value > 0 ? '+' : ''
+
+        return `${prefix}${value.toFixed(2)} ${unit}`
     }
 
-    return (
+    function getChangeClass(value: number | null): string {
+        if (value == null || value === 0) return 'change-neutral'
+        return value < 0 ? 'change-reduction' : 'change-increase'
+    }
+
+    function formatPreference(value: number | null): string {
+        if (value === null) return 'N/A'
+
+        const fuelPercent = Math.round((1-value) * 100)
+        const timePercent = Math.round(value * 100)
+
+        return  `${fuelPercent}% Fuel, ${timePercent}% Time`}
+
+
+    function downloadRoute(e: string): void {
+        let res = ''
+
+        if (e === 'comparison') {
+            const routeType = comparisonRouteLabel === 'Basic Route'
+                ? 'basic'
+                : 'previousOptimized'
+
+            res = DownloadRoute({
+                routePoints: comparisonRoute,
+                routeType: routeType
+            })
+        }
+
+        if (e === 'optimized') {
+            res = DownloadRoute({
+                routePoints: optimizedRoute,
+                routeType: e
+            })
+        }
+
+        if (res === 'done') setDownloadMenuOpen(false)
+    }
+
+return (
     <div className="sidebar results-sidebar">
         <h2>Route Results</h2>
         <div className="route-location">
@@ -82,30 +149,93 @@ function ResultsSidebar({startPoint, endPoint, dateTime, optimizedRouteDistance,
             </div>
     ) : (
             <div className="route-details">
-                <h3>Optimized Route Details</h3>
+                <h3>Route Comparison</h3>
+
+                <table className="route-comparison-table">
+                    <thead>
+                        <tr>
+                            <th>Metric</th>
+                            <th>{comparisonRouteLabel}</th>
+                            <th>Current Optimized Route</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Distance (NM)</td>
+                            <td>{comparisonRouteDistance?.toFixed(2) ?? 'N/A'}</td>
+                            <td>{optimizedRouteDistance?.toFixed(2) ?? 'N/A'}</td>
+                        </tr>
+                        <tr>
+                            <td>Duration (hrs)</td>
+                            <td>{comparisonRouteTime?.toFixed(2) ?? 'N/A'}</td>
+                            <td>{optimizedRouteTime?.toFixed(2) ?? 'N/A'}</td>
+                        </tr>
+                        <tr>
+                            <td>Fuel (kg)</td>
+                            <td>{comparisonRouteFuel?.toFixed(2) ?? 'N/A'}</td>
+                            <td>{optimizedRouteFuel?.toFixed(2) ?? 'N/A'}</td>
+                        </tr>
+                        <tr>
+                            <td>Avg. speed (kn)</td>
+                            <td>{comparisonRouteAvgSpeed?.toFixed(2) ?? 'N/A'}</td>
+                            <td>{optimizedRouteAvgSpeed?.toFixed(2) ?? 'N/A'}</td>
+                        </tr>
+                        <tr>
+                            <td>Optimization preference</td>
+                            <td>{formatPreference(comparisonRouteFuelTimeWeight)}</td>
+                            <td>{formatPreference(currentRouteFuelTimeWeight)}</td>
+                        </tr>
+                        <tr>
+                            <td>Wave height limit (m)</td>
+                            <td>{comparisonRouteMaxWaveHeight?.toFixed(1) ?? 'N/A'}</td>
+                            <td>{currentRouteMaxWaveHeight?.toFixed(1) ?? 'N/A'}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                {comparisonRouteUnsafe !== null && comparisonRouteUnsafe > 0 && (
+                    <div className="route-warning">
+                        <strong>Wave Height Warning</strong>
+                        <p>
+                            {comparisonRouteUnsafe.toFixed(2)} NM of the basic route
+                            meets or exceeds the selected wave height limit.
+                        </p>
+                    </div>
+                )}
+
+                {comparisonRouteUnfeasible !== null && comparisonRouteUnfeasible > 0 && (
+                    <div className="route-warning">
+                        <strong>Unfeasible Route Segments</strong>
+                        <p>
+                            {comparisonRouteUnfeasible.toFixed(2)} NM of the basic route
+                            cannot be traveled at the evaluated speed according to the
+                            vessel model. Duration and speed are nominal estimates,
+                            and total fuel consumption is unavailable.
+                        </p>
+                    </div>
+                )}
+                <div className="route-comparison-changes">
+                    <h4>Changes from {comparisonRouteLabel}</h4>
+
                     <div className="route-details-row">
-                        <span>Total distance</span>
-                        <span>
-                            {optimizedRouteDistance != null
-                            ? optimizedRouteDistance.toFixed(2)
-                            : 'N/A'} NM
+                        <span>Distance</span>
+                        <span className={getChangeClass(distanceChange)}>
+                            {formatChange(distanceChange, 'NM')}
                         </span>
                     </div>
-                <div className="route-details-row">
-                    <span>Duration</span>
-                    <span>{optimizedRouteTime != null ? (optimizedRouteTime).toFixed(2) : 'N/A'} hours</span>
-                </div>
-                <div className="route-details-row">
-                    <span>ETA</span>
-                    <span>{arrivalDate ? arrivalDate.toLocaleString('en-US', {weekday: "long", month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true}) : 'N/A'}</span>
-                </div>
-                <div className="route-details-row">
-                    <span>Total fuel consumption</span>
-                    <span>{optimizedRouteFuel != null ? (optimizedRouteFuel).toFixed(2) : 'N/A'} kg</span>
-                </div>
-                <div className="route-details-row">
-                    <span>Average speed</span>
-                    <span>{optimizedRouteAvgSpeed != null ? (optimizedRouteAvgSpeed).toFixed(2) : 'N/A'} kn</span>
+
+                    <div className="route-details-row">
+                        <span>Duration</span>
+                        <span className={getChangeClass(timeChange)}>
+                            {formatChange(timeChange, 'hrs')}
+                        </span>
+                    </div>
+
+                    <div className="route-details-row">
+                        <span>Fuel consumption</span>
+                        <span className={getChangeClass(fuelChange)}>
+                            {formatChange(fuelChange, 'kg')}
+                        </span>
+                    </div>
                 </div>
             </div>
         )}
@@ -145,8 +275,19 @@ function ResultsSidebar({startPoint, endPoint, dateTime, optimizedRouteDistance,
                 </button>
                 {downloadMenuOpen && (
                     <div className="download-options">
-                        <button onClick={() => downloadRoute('optimized')}>Optimized Route</button>
-                        <button onClick={() => downloadRoute('basic')}>Basic Route</button>
+                        <button
+                            onClick={() => downloadRoute('optimized')}
+                            disabled={generating || optimizedRoute.length === 0}
+                        >
+                            Current Optimized Route
+                        </button>
+
+                        <button
+                            onClick={() => downloadRoute('comparison')}
+                            disabled={generating || comparisonRoute.length === 0}
+                        >
+                            {comparisonRouteLabel}
+                        </button>
                     </div>
                 )}
             </div>

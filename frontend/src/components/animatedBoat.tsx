@@ -115,6 +115,12 @@ function AnimatedMapBoat({
     iconSize: [boatSize, boatSize * 1.5],
     iconAnchor: [boatSize / 2, boatSize * 0.75],
     })
+  
+  useEffect(() => {
+      if (generating) {
+          setProgress(0)
+      }
+  }, [generating])
 
   useEffect(() => {
   if (basicRoutePoints.length < 2) {

@@ -209,5 +209,5 @@ def getBasicRouteFuel(baseRoute,speedKn,t0,environmentDataService,maxWaveHeight,
         else:
             fuel+=(fuelDep+fuelArr)/2
         t+=timeH
-    return fuel,unsafe,unfeasible,t
+    return fuel,unsafe,unfeasible,t - t0
 

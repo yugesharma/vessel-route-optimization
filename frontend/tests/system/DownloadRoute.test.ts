@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { DownloadRoute } from '../../src/components/DownloadRoute'
 
-describe('ST-08 Route Export', () => {
+describe('ST-07 Route Export', () => {
     afterEach(() => {
         vi.restoreAllMocks()
         vi.unstubAllGlobals()

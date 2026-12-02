@@ -7,6 +7,10 @@ import time
 from itertools import pairwise
 
 geod = Geod(ellps="WGS84")
+SEARCH_TIMEOUT_SECONDS = 120
+
+class RouteSearchTimeout(Exception):
+    pass
 
 
 # default prices: VLSFO ~600 $/t, VLCC time charter ~40k $/day (~1700 $/h)
@@ -116,9 +120,18 @@ def aStar(start,goal,t0,vsl,speeds,navGrid,environmentDataService,costMin,timeBi
     expanded=0
     interval = 0.1
     lastSent=time.monotonic()
+    searchStart = time.monotonic()
 
     while openList:
+        if time.monotonic() - searchStart >= SEARCH_TIMEOUT_SECONDS:
+            raise RouteSearchTimeout(f"No feasible route found within {SEARCH_TIMEOUT_SECONDS} seconds")
+        
         f,counter,g,h,currentNode,depTime = heapq.heappop(openList)
+        currKey=(currentNode,timeBin(t0,depTime,timeBinSize))
+
+        if currKey in bestCost and g > bestCost[currKey]:
+            continue
+
         if currentNode not in sentCells:
             sentCells.add(currentNode)
             exploredNodes.append([float(c) for c in navGrid.nodeToCoordinates(currentNode)])
@@ -131,10 +144,7 @@ def aStar(start,goal,t0,vsl,speeds,navGrid,environmentDataService,costMin,timeBi
                         })
             exploredNodes=[]
             lastSent=now
-        currKey=(currentNode,timeBin(t0,depTime,timeBinSize))
 
-        if currKey in bestCost and g > bestCost[currKey]:
-            continue
 
         if currentNode == goal:
             if onProgress and exploredNodes:

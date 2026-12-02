@@ -31,6 +31,7 @@ type ResultsSidebarProps = {
   currentRouteMaxWaveHeight: number | null
   comparisonRouteUnsafe: number | null
   comparisonRouteUnfeasible: number | null
+  routeWarning: string | null
 
 }
 
@@ -38,7 +39,7 @@ function ResultsSidebar({startPoint, endPoint, dateTime, optimizedRouteDistance,
     optimizedRouteAvgSpeed, comparisonRouteLabel, comparisonRouteDistance, comparisonRouteTime, comparisonRouteFuel, comparisonRouteAvgSpeed,
     fuelTimeWeight, setFuelTimeWeight, maxWaveHeight, setMaxWaveHeight, comparisonRoute, optimizedRoute, 
     generating, generateRoute, onBack, comparisonRouteFuelTimeWeight, comparisonRouteMaxWaveHeight, currentRouteFuelTimeWeight, 
-    currentRouteMaxWaveHeight, comparisonRouteUnsafe, comparisonRouteUnfeasible}: ResultsSidebarProps) {
+    currentRouteMaxWaveHeight, comparisonRouteUnsafe, comparisonRouteUnfeasible, routeWarning}: ResultsSidebarProps) {
     const departureDate = new Date(dateTime)
     const arrivalDate = optimizedRouteTime !== null ? new Date(departureDate.getTime() + optimizedRouteTime * 3.6e6) : null
     const [downloadMenuOpen,setDownloadMenuOpen]=useState(false)
@@ -115,6 +116,17 @@ return (
             <p>{endPoint?.join(', ')}</p>
             <p>{arrivalDate ? arrivalDate.toLocaleString('en-US', {weekday: "long", month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true}) :  generating ? 'Calculating ETA...' : 'N/A'}</p>
         </div>
+        {!generating && routeWarning && (
+            <div className="route-warning" role="alert">
+                <strong>Route Calculation Unsuccessful</strong>
+                <p>{routeWarning}</p>
+                {optimizedRoute.length > 0 && (
+                    <p>
+                        The last successful route is still displayed.
+                    </p>
+                )}
+            </div>
+        )}
         {generating ?(
             <div className="route-details calculating-state">
                 <div className="boat-scene">
@@ -147,7 +159,7 @@ return (
             <h3>Optimizing Your Route...</h3>
             <p>Analyzing weather conditions, vessel performance, and possible routes...</p>
             </div>
-    ) : (
+    ) : optimizedRoute.length > 0 ? (
             <div className="route-details">
                 <h3>Route Comparison</h3>
 
@@ -238,7 +250,7 @@ return (
                     </div>
                 </div>
             </div>
-        )}
+        ): null}
 
         <div className="optimization-controls">
             <h3>Optimization Controls</h3>
@@ -270,7 +282,7 @@ return (
                 </button>
             </div>
             <div className='download-menu'>
-                <button onClick={()=>setDownloadMenuOpen(!downloadMenuOpen)} disabled={generating}>
+                <button onClick={()=>setDownloadMenuOpen(!downloadMenuOpen)} disabled={generating || (optimizedRoute.length === 0 && comparisonRoute.length === 0)}>
                     Download Route
                 </button>
                 {downloadMenuOpen && (

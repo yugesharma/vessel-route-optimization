@@ -3,14 +3,15 @@
 import asyncio
 from environmentDataService import getWeatherData, DATE_STRING, FORECAST_HOURS, VALID_HOURS
 from route_setup import getBaseRoute
-from RouteCalculation import calculateOptimizedRoute, getBasicRouteFuel
+from RouteCalculation import calculateOptimizedRoute, getBasicRouteFuel, RouteSearchTimeout
 from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 import os
 import requests
 from fastapi.staticfiles import StaticFiles
-from fastapi import FastAPI, WebSocket
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from starlette.websockets import WebSocketState
 from contextlib import asynccontextmanager
 from fastapi import HTTPException
 
@@ -65,6 +66,9 @@ async def geocode(location: str):
     coordinates = geocode_location(location)
     return {"coordinates": coordinates}
 
+class NoFeasibleRoute(Exception):
+    pass
+
 def runRoute(request: RouteRequest, onProgress=None):
     print(request)
     startPoint = (request.startPoint[1], request.startPoint[0])
@@ -75,7 +79,7 @@ def runRoute(request: RouteRequest, onProgress=None):
         fuelTimeWeight=request.fuelTimeWeight, maxWaveHeight=request.maxWaveHeight, onProgress=onProgress)
 
     if result is None:
-        raise ValueError("No valid route found with the selected constraints")
+        raise NoFeasibleRoute("No valid route found with the selected constraints")
         #raise HTTPException(status_code=422, detail = "No valid route found with the selected constraints")
     optimizedRouteLegs, totalDistance, totalTime, totalFuel, basicRouteFuel, unsafe, unfeasible, basicRouteTime = result
 
@@ -90,7 +94,14 @@ async def baseRoute(startPointLat: float, startPointLon: float, endPointLat: flo
 
 @app.post("/optimizedRoute")
 async def calculate_route(request: RouteRequest):
-    return runRoute(request)
+    try:
+        return await asyncio.to_thread(runRoute, request)
+
+    except RouteSearchTimeout as e:
+        raise HTTPException(status_code=503, detail=str(e))
+
+    except NoFeasibleRoute as e:
+        raise HTTPException(status_code=422, detail=str(e))
 
 @app.websocket("/ws/route")
 async def route_websocket(websocket: WebSocket):
@@ -109,11 +120,25 @@ async def route_websocket(websocket: WebSocket):
     try:
         result = await asyncio.to_thread(runRoute, request, onProgress)
         await websocket.send_json({"type": "result", **result})
+
+    except RouteSearchTimeout as e:
+        await websocket.send_json({"type": "error", "code": "SEARCH_TIMEOUT", "message": str(e)})
+
+    except NoFeasibleRoute as e:
+        await websocket.send_json({"type": "error", "code": "NO_FEASIBLE_ROUTE", "message": str(e)})
     
     except ValueError as e:
-            await websocket.send_json({"type": "error", "message": str(e)})
+        await websocket.send_json({"type": "error", "message": str(e)})
+
+    except WebSocketDisconnect:
+        print("WebSocket client disconnected")
+    
     finally:
-            await websocket.close()
+        if websocket.application_state == WebSocketState.CONNECTED:
+            try:
+                await websocket.close()
+            except (WebSocketDisconnect, OSError):
+                pass
 
 @app.get("/overlays")
 def overlays():

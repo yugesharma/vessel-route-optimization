@@ -17,22 +17,39 @@ type SidebarProps = {
   routeDistance: number | null
   duration: number | null
   generating: boolean
+  geocoding: boolean
 }
 
 
 
-function Sidebar({maxWaveHeight, setMaxWaveHeight, fuelTimeWeight, setFuelTimeWeight, startLocation, endLocation, setStartLocation, setEndLocation, handleStartLocationSearch, handleEndLocationSearch, generateRoute, dateTime, setDateTime, generating}: SidebarProps) {
+function Sidebar({maxWaveHeight, setMaxWaveHeight, fuelTimeWeight, setFuelTimeWeight, startLocation, endLocation, setStartLocation, setEndLocation, handleStartLocationSearch, handleEndLocationSearch, generateRoute, dateTime, setDateTime, generating, geocoding}: SidebarProps) {
 
   return (
     <div className="sidebar">
       <h2>Route Planner</h2>
       <div className="form-group">
       <label htmlFor="start">Start Location:</label>
-      <input type="text" id="start" name="start" placeholder="Enter start location" value={startLocation} onChange={(e) => setStartLocation(e.target.value)} onKeyDown={(e) => {if (e.key === 'Enter') { handleStartLocationSearch() }}} />
+      <input type="text" id="start" name="start" placeholder="Enter start location" value={startLocation} onChange={(e) => setStartLocation(e.target.value)} 
+            onBlur={() => {
+              if (startLocation.trim()) {
+                handleStartLocationSearch()
+              }
+            }} 
+            onKeyDown={(e) => {if (e.key === 'Enter') { 
+              e.currentTarget.blur()
+            }}} />
       </div>
       <div className="form-group">
       <label htmlFor="end">End Location:</label>
-      <input type="text" id="end" name="end" placeholder="Enter end location" value={endLocation} onChange={(e) => setEndLocation(e.target.value)} onKeyDown={(e) => {if (e.key === 'Enter') { handleEndLocationSearch() }}} />
+      <input type="text" id="end" name="end" placeholder="Enter end location" value={endLocation} onChange={(e) => setEndLocation(e.target.value)} 
+            onBlur={() => {
+              if (endLocation.trim()) {
+                handleEndLocationSearch()
+              }
+            }} 
+            onKeyDown={(e) => {if (e.key === 'Enter') { 
+              e.currentTarget.blur()
+            }}} />
       </div>
       <div className="form-group">
         <label htmlFor="dateTime">Date/Time(UTC):</label>
@@ -59,7 +76,7 @@ function Sidebar({maxWaveHeight, setMaxWaveHeight, fuelTimeWeight, setFuelTimeWe
         <input type="range" id="maxWaveHeight" name="maxWaveHeight" min="0" max="8.0" step="0.5" value={maxWaveHeight} onChange={(e) => setMaxWaveHeight(Number(e.target.value))} />
       </div>
        <div className="results-actions">
-      <button onClick={generateRoute} disabled={generating}>{generating ? 'Calculating...' : 'Calculate Route'}</button>
+      <button onClick={generateRoute} disabled={generating || geocoding}>{generating ? 'Calculating...' : geocoding ? 'Finding Location...': 'Calculate Route'}</button>
     </div>
     </div>
   )

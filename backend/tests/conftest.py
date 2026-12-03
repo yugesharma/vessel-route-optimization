@@ -93,6 +93,22 @@ def permissive_storm_route():
         mp.setattr(environmentDataService,"getWeatherForecast",lambda weather_dir:stormWeatherPath)
         return runRoute(routeRequest)
 
+@pytest.fixture
+def no_feasible_route_request(monkeypatch):
+    routeRequest=RouteRequest(startPoint=(37.175, -6.981),endPoint=(35.855, -5.336),dateTime='2026-01-01T00:01',fuelTimeWeight=0.5,maxWaveHeight=0.5)
+
+    monkeypatch.setattr(environmentDataService,"getWeatherForecast",lambda weather_dir:calmWeatherPath)
+
+    return routeRequest
+
+@pytest.fixture
+def timeout_route_request(monkeypatch):
+    routeRequest=RouteRequest(startPoint=(37.175, -6.981),endPoint=(35.855, -5.336),dateTime='2026-01-01T00:01',fuelTimeWeight=0.5,maxWaveHeight=6.0)
+
+    monkeypatch.setattr(environmentDataService,"getWeatherForecast",lambda weather_dir:calmWeatherPath)
+
+    return routeRequest
+
 
 @pytest.fixture
 def calm_weather_service(monkeypatch):

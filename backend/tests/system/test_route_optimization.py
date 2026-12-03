@@ -1,4 +1,7 @@
 import pytest
+from main import runRoute, NoFeasibleRoute, app
+import RouteCalculation
+from fastapi.testclient import TestClient
 
 def test_ST04_optimize_route_using_weather_and_vessel_model(calm_route, moderate_route):
     print("Calm distance:", calm_route["optimizedRouteDistance"])
@@ -111,5 +114,27 @@ def test_ST06_recalculate_route_with_updated_wave_height(storm_route, permissive
 
     # permissive route (allowing 8m wave height) enters the storm region
     assert any(is_in_storm_region(point) for point in permissive_wave_height_points)
-    
+
+
+def test_ST07_no_feasible_route(no_feasible_route_request):
+    with pytest.raises(NoFeasibleRoute) as exc_info:
+        runRoute(no_feasible_route_request)
+   
+    assert str(exc_info.value) == "No valid route found with the selected constraints"
+
+
+def test_ST08_timeout_route(timeout_route_request, monkeypatch):
+    monkeypatch.setattr(RouteCalculation, "SEARCH_TIMEOUT_SECONDS", 0)
+
+    client = TestClient(app)
+
+    with client.websocket_connect("/ws/route") as websocket:
+        websocket.send_json(timeout_route_request.model_dump(mode="json"))
+
+        response = websocket.receive_json()
+
+        assert response["type"] == "error"
+        assert response["code"] == "SEARCH_TIMEOUT"
+        assert response["message"] == "No feasible route found within 0 seconds"
+
 

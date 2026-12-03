@@ -1,6 +1,8 @@
 import numpy as np
+import pytest
+import RouteCalculation
 from classes.navGrid import NavGrid
-from RouteCalculation import legCost, aStar
+from RouteCalculation import legCost, aStar, RouteSearchTimeout
 from classes.vessel import Vessel, SternShape
 
 class FakeWeather:
@@ -55,6 +57,13 @@ def test_astar():
     calmWeatherPath=run_astar((3,0),(3,6),set())
     print("calmWeatherPath:",calmWeatherPath)
     assert all(i==3 for (i,_) in calmWeatherPath)
+
+def test_astar_timeout(monkeypatch):
+    monkeypatch.setattr(RouteCalculation, "SEARCH_TIMEOUT_SECONDS", 0)
+
+    with pytest.raises(RouteSearchTimeout):
+        run_astar((3,0),(3,6),set())
+
 
 if __name__ == "__main__":
     test_astar()

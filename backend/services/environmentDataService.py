@@ -13,7 +13,7 @@ _forecastLock=threading.Lock()
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.colors as mcolors
-from geographicDataService import cropToBox
+from services.geographicDataService import cropToBox
 
 DATE_STRING = date.today().strftime("%Y%m%d")
 FORECAST_HOURS = list(range(0, 7 * 24 + 1, 3))  
@@ -27,7 +27,7 @@ class EnvironmentDataService:
         self.arrays = None
 
     def getWeatherData(self, bbox):
-        data_dir = os.path.join(os.path.dirname(__file__), "data")
+        data_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data")
         weather_dir = os.path.join(data_dir, "weatherData")
 
         os.makedirs(weather_dir, exist_ok=True)
@@ -130,7 +130,7 @@ def createWeatherOverlay(weatherDir):
 
         globalWeather = xr.open_dataset(os.path.join(weatherDir, f"weather_{DATE_STRING}_7day.nc"))
         waveOverlayDir = os.path.join(
-            os.path.dirname(__file__),
+            os.path.dirname(os.path.dirname(__file__)),
             "data","waveOverlays", DATE_STRING)
         done = os.path.join(waveOverlayDir, "done")
 
@@ -174,7 +174,7 @@ def getWeatherForecast(weather_dir: str) -> str:
             return combineWeatherForecast(downloadWeatherData(weather_dir), weather_dir)
 
 def initializeWeatherData():
-    data_dir = os.path.join(os.path.dirname(__file__), "data")
+    data_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data")
     weather_dir = os.path.join(data_dir, "weatherData")
 
     for d in (data_dir, weather_dir):

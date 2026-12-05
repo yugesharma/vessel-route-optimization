@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
-import RouteCalculation
+import services.routingService as RouteCalculation
 from classes.navGrid import NavGrid
-from RouteCalculation import legCost, RoutingService, RouteSearchTimeout
+from services.routingService import legCost, RoutingService, RouteSearchTimeout
 from classes.vessel import Vessel, SternShape
 
 class FakeWeather:

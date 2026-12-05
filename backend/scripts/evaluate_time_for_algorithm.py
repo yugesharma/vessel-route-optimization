@@ -1,5 +1,5 @@
 import cProfile, pstats
-from RouteCalculation import RoutingService
+from services.routingService import RoutingService
 from classes.vessel import vsl
 from classes.route import Route
 from datetime import date

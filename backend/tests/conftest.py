@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 import numpy as np
 from main import RouteRequest, runRoute
-import environmentDataService
+import services.environmentDataService as environmentDataService
 import pytest
 
 backendDir=Path(__file__).parent.parent

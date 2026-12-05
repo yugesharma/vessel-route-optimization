@@ -1,6 +1,6 @@
 import pytest
 from main import runRoute, NoFeasibleRoute, app
-import RouteCalculation
+import services.routingService as RouteCalculation
 from fastapi.testclient import TestClient
 
 def test_ST04_optimize_route_using_weather_and_vessel_model(calm_route, moderate_route):

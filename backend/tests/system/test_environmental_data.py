@@ -1,9 +1,7 @@
 import pytest
 from pathlib import Path
-from environmentDataService import EnvironmentDataService
-import environmentDataService
-
-
+from services.environmentDataService import EnvironmentDataService
+import services.environmentDataService as environmentDataService
 def test_ST03_retrieve_consistent_weather_from_saved_forecast(calm_weather_service):
     service = calm_weather_service
 

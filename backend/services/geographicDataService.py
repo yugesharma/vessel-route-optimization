@@ -25,7 +25,7 @@ class GeographicDataService:
         self.seaMask = None
 
     def getSeaMask(self, bbox):
-        data_dir = os.path.join(os.path.dirname(__file__), "data")
+        data_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data")
         geographic_dir = os.path.join(data_dir, "geographicData")
         sea_mask_file = os.path.join(geographic_dir, "sea_mask_0.25deg.nc")
         

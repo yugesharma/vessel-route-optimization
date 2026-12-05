@@ -1,10 +1,10 @@
 import math
 from enum import IntEnum
 
-from calmWaterResistance import LR as holtropLR
-from calmWaterResistance import calmWaterResistance
-from waveAddedResistance import waveAddedResistance, lookupT
-from windResistance import windResistance
+from resistance.calmWaterResistance import LR as holtropLR
+from resistance.calmWaterResistance import calmWaterResistance
+from resistance.waveAddedResistance import waveAddedResistance, lookupT
+from resistance.windResistance import windResistance
 
 class SternShape(IntEnum):
     PRAM_WITH_GONDOLA = -25

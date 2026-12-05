@@ -1,7 +1,7 @@
 from classes.vessel import Vessel, SternShape, vsl
-from calmWaterResistance import calmWaterResistance
-from waveAddedResistance import waveAddedResistance, jonswap, snnmTransfer, g, RHO
-from windResistance import windResistance
+from resistance.calmWaterResistance import calmWaterResistance
+from resistance.waveAddedResistance import waveAddedResistance, jonswap, snnmTransfer, g, RHO
+from resistance.windResistance import windResistance
 import pytest
 import numpy as np
 

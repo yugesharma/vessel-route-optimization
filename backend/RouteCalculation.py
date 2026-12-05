@@ -1,4 +1,8 @@
-from route_setup import setup
+from classes.navGrid import NavGrid
+from environmentDataService import EnvironmentDataService
+from geographicDataService import GeographicDataService
+from waveAddedResistance import buildT
+import numpy as np
 from pyproj import Geod
 from math import floor
 import heapq
@@ -33,11 +37,35 @@ class RoutingService:
         self.navGrid = None
         self.environmentDataService = None
 
+    def setup(self, baseRoute, startPoint, endPoint, dateTime):
+        self.vessel.waveResistanceTable,self.vessel.ALPHA=buildT(self.vessel)
+        self.navGrid = NavGrid()
+        self.navGrid.buildCorridor(baseRoute)
+        bbox = self.navGrid.getCorridorBoundingBox()
+
+        # cropped weather data for the route corridor
+        self.environmentDataService = EnvironmentDataService()
+        self.environmentDataService.getWeatherData(bbox)
+
+        # cropped land/water mask for the route corridor
+        geographicDataService = GeographicDataService()
+        geographicDataService.getSeaMask(bbox)
+
+        # build valid navigation grid: nodes inside the corridor, over sea, with wave data
+        self.navGrid.buildGrid(geographicDataService.seaMask, self.environmentDataService.weatherField)
+
+        startNode = self.navGrid.snapToNode(startPoint)
+        endNode = self.navGrid.snapToNode(endPoint)
+
+        t0=(np.datetime64(dateTime) - self.environmentDataService.getCycleStart()) / np.timedelta64(1, "h")
+
+        return startNode, endNode, t0
+
+
     def calculateOptimizedRoute(self, baseRoute, startPoint, endPoint, dateTime, onProgress=None):
         speeds=self.vessel.speeds
         start_time = time.time()
-        self.navGrid, self.environmentDataService, startNode, endNode, t0 = setup(
-            baseRoute, startPoint, endPoint, dateTime, self.vessel)
+        startNode, endNode, t0 = self.setup(baseRoute, startPoint, endPoint, dateTime)
         end_time = time.time()
         print(f"Time taken to setup: {end_time - start_time} seconds")
 

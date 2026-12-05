@@ -2,7 +2,7 @@
 
 import asyncio
 from environmentDataService import getWeatherData, DATE_STRING, FORECAST_HOURS, VALID_HOURS
-from route_setup import getBaseRoute
+from classes.route import Route
 from RouteCalculation import RoutingService, RouteSearchTimeout
 from classes.vessel import vsl
 from pydantic import BaseModel
@@ -74,7 +74,7 @@ def runRoute(request: RouteRequest, onProgress=None):
     print(request)
     startPoint = (request.startPoint[1], request.startPoint[0])
     endPoint = (request.endPoint[1], request.endPoint[0])
-    baseRoute = getBaseRoute(startPoint, endPoint)
+    baseRoute = Route(startPoint, endPoint).getBaseRoute()
     routingService = RoutingService(vsl, fuelTimeWeight=request.fuelTimeWeight, maxWaveHeight=request.maxWaveHeight)
     result = routingService.calculateOptimizedRoute(
         baseRoute, startPoint, endPoint, request.dateTime, onProgress=onProgress)
@@ -90,7 +90,7 @@ def runRoute(request: RouteRequest, onProgress=None):
 async def baseRoute(startPointLat: float, startPointLon: float, endPointLat: float, endPointLon: float):
     startPoint = (startPointLon, startPointLat)
     endPoint = (endPointLon, endPointLat)
-    baseRoute = getBaseRoute(startPoint, endPoint)
+    baseRoute = Route(startPoint, endPoint).getBaseRoute()
     return {"baseRoute": baseRoute}
 
 @app.post("/optimizedRoute")

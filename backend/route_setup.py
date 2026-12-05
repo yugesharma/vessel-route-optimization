@@ -4,7 +4,6 @@ from environmentDataService import EnvironmentDataService
 from geographicDataService import GeographicDataService
 from waveAddedResistance import buildT
 import numpy as np
-from classes.vessel import vsl
 
 def getBaseRoute(startPoint, endPoint):
     route = Route(startPoint, endPoint)
@@ -12,7 +11,7 @@ def getBaseRoute(startPoint, endPoint):
     return route.baseRoute
 
 
-def setup(baseRoute,startPoint, endPoint,dateTime,speeds,distanceWeight,fuelTimeWeight,timeBinSize,priceFuel,priceTime):
+def setup(baseRoute,startPoint, endPoint,dateTime,vsl):
     vsl.waveResistanceTable,vsl.ALPHA=buildT(vsl)
     navGrid = NavGrid()
     navGrid.buildCorridor(baseRoute)

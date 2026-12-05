@@ -3,7 +3,8 @@
 import asyncio
 from environmentDataService import getWeatherData, DATE_STRING, FORECAST_HOURS, VALID_HOURS
 from route_setup import getBaseRoute
-from RouteCalculation import calculateOptimizedRoute, getBasicRouteFuel, RouteSearchTimeout
+from RouteCalculation import RoutingService, RouteSearchTimeout
+from classes.vessel import vsl
 from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
@@ -74,9 +75,9 @@ def runRoute(request: RouteRequest, onProgress=None):
     startPoint = (request.startPoint[1], request.startPoint[0])
     endPoint = (request.endPoint[1], request.endPoint[0])
     baseRoute = getBaseRoute(startPoint, endPoint)
-    result = calculateOptimizedRoute(
-        baseRoute,startPoint, endPoint, request.dateTime,
-        fuelTimeWeight=request.fuelTimeWeight, maxWaveHeight=request.maxWaveHeight, onProgress=onProgress)
+    routingService = RoutingService(vsl, fuelTimeWeight=request.fuelTimeWeight, maxWaveHeight=request.maxWaveHeight)
+    result = routingService.calculateOptimizedRoute(
+        baseRoute, startPoint, endPoint, request.dateTime, onProgress=onProgress)
 
     if result is None:
         raise NoFeasibleRoute("No valid route found with the selected constraints")

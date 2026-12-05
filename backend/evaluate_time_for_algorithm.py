@@ -1,5 +1,6 @@
 import cProfile, pstats
-from RouteCalculation import calculateOptimizedRoute
+from RouteCalculation import RoutingService
+from classes.vessel import vsl
 from route_setup import getBaseRoute
 from datetime import date
 
@@ -7,7 +8,7 @@ start, end = (-74.2676, 36.9850), (-4.6582, 36.1734)
 base = getBaseRoute(start, end)
 
 with cProfile.Profile() as pr:
-    calculateOptimizedRoute(base, start, end, f"{date.today()}T00:00")
+    RoutingService(vsl).calculateOptimizedRoute(base, start, end, f"{date.today()}T00:00")
 
 stats = pstats.Stats(pr)
 stats.sort_stats("cumulative").print_stats(25)  

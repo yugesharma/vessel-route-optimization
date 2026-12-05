@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 import RouteCalculation
 from classes.navGrid import NavGrid
-from RouteCalculation import legCost, aStar, RouteSearchTimeout, neighbors
+from RouteCalculation import legCost, RoutingService, RouteSearchTimeout
 from classes.vessel import Vessel, SternShape
 
 class FakeWeather:
@@ -41,7 +41,11 @@ def run_astar(start,goal,badWeatherNodes,n=7):
     costMin=min(legCost(1, testVessel.calmWaterFuelPerNM(speed), 1/speed, 1, 0.5, 600.0, 1700.0)
                 for speed in speeds)
     
-    key,_,parents=aStar(start,goal,0,testVessel,speeds,navGrid,weather,costMin,1,1,0.5,600.0,1700.0)
+    service = RoutingService(testVessel)
+    service.navGrid = navGrid
+    service.environmentDataService = weather
+    service.timeBinSize = 1
+    key,_,parents=service.aStar(start,goal,0,speeds,costMin)
     path=[]
     while key is not None:
         path.append(key[0])
@@ -90,11 +94,13 @@ def test_neighbors():
     speeds = [10]
 
     # center node should have 8 neighbors
-    moves = neighbors((1, 1), 0, navGrid, speeds)
+    service = RoutingService(None)
+    service.navGrid = navGrid
+    moves = service.neighbors((1, 1), 0, speeds)
     assert len(moves) == 8
 
     # corner node should have 3 neighbors
-    moves = neighbors((0, 0), 0, navGrid, speeds)
+    moves = service.neighbors((0, 0), 0, speeds)
     assert len(moves) == 3
 
 def test_neighbor_distance():
@@ -103,7 +109,9 @@ def test_neighbor_distance():
     navGrid.longitudes = np.array([0.0, 1.0])
     navGrid.validNodes = {(0, 0), (0, 1)}
 
-    moves = neighbors((0, 0), 0, navGrid, [10])
+    service = RoutingService(None)
+    service.navGrid = navGrid
+    moves = service.neighbors((0, 0), 0, [10])
 
     assert len(moves) == 1
 

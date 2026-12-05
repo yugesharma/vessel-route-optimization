@@ -1,4 +1,5 @@
 from classes.navGrid import NavGrid
+from classes.route import Route
 from environmentDataService import EnvironmentDataService
 from geographicDataService import GeographicDataService
 from waveAddedResistance import buildT
@@ -80,13 +81,11 @@ class RoutingService:
         if goalKey is None:
             return None
         legs=self.reconstructPath(parents, goalKey, t0)
-        totalDistance=sum(leg["distNm"] for leg in legs)
-        totalTime=sum(leg["timeH"] for leg in legs)
-        totalFuel=sum(leg["fuelKg"] for leg in legs)
-        avgSpeed=totalDistance/totalTime
+        route = Route(startPoint, endPoint, legs)
+        avgSpeed = route.getAverageSpeed()
         basicRouteFuel,unsafe,unfeasible,basicRouteTime=self.getBasicRouteFuel(baseRoute,avgSpeed,t0)
         print(f"Basic route fuel: {basicRouteFuel}, unsafe: {unsafe}, unfeasible: {unfeasible}, basic route time: {basicRouteTime}")
-        return legs, totalDistance, totalTime, totalFuel, basicRouteFuel, unsafe, unfeasible, basicRouteTime
+        return route, basicRouteFuel, unsafe, unfeasible, basicRouteTime
 
 
     def neighbors(self, node, departureTime, speeds):

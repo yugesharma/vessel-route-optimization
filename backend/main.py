@@ -82,9 +82,9 @@ def runRoute(request: RouteRequest, onProgress=None):
     if result is None:
         raise NoFeasibleRoute("No valid route found with the selected constraints")
         #raise HTTPException(status_code=422, detail = "No valid route found with the selected constraints")
-    optimizedRouteLegs, totalDistance, totalTime, totalFuel, basicRouteFuel, unsafe, unfeasible, basicRouteTime = result
+    route, basicRouteFuel, unsafe, unfeasible, basicRouteTime = result
 
-    return {"optimizedRouteLegs": optimizedRouteLegs, "optimizedRouteDistance": totalDistance, "optimizedRouteTime": totalTime, "optimizedRouteFuel": totalFuel, "basicRouteFuel": basicRouteFuel, "basicRouteUnsafe": unsafe, "basicRouteUnfeasible": unfeasible, "basicRouteTime": basicRouteTime}
+    return {"optimizedRouteLegs": route.routePoints, "optimizedRouteDistance": route.totalDistance, "optimizedRouteTime": route.totalTime, "optimizedRouteFuel": route.totalFuel, "basicRouteFuel": basicRouteFuel, "basicRouteUnsafe": unsafe, "basicRouteUnfeasible": unfeasible, "basicRouteTime": basicRouteTime}
 
 @app.get("/baseRoute")
 async def baseRoute(startPointLat: float, startPointLon: float, endPointLat: float, endPointLon: float):

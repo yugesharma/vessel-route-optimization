@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 import RouteCalculation
 from classes.navGrid import NavGrid
-from RouteCalculation import legCost, aStar, RouteSearchTimeout
+from RouteCalculation import legCost, aStar, RouteSearchTimeout, neighbors
 from classes.vessel import Vessel, SternShape
 
 class FakeWeather:
@@ -57,6 +57,10 @@ def test_astar():
     calmWeatherPath=run_astar((3,0),(3,6),set())
     print("calmWeatherPath:",calmWeatherPath)
     assert all(i==3 for (i,_) in calmWeatherPath)
+    assert calmWeatherPath[0]==(3,0)
+    assert calmWeatherPath[-1]==(3,6)
+    assert badWeatherPath[0]==(3,0)
+    assert badWeatherPath[-1]==(3,6)
 
 def test_astar_timeout(monkeypatch):
     monkeypatch.setattr(RouteCalculation, "SEARCH_TIMEOUT_SECONDS", 0)
@@ -64,7 +68,58 @@ def test_astar_timeout(monkeypatch):
     with pytest.raises(RouteSearchTimeout):
         run_astar((3,0),(3,6),set())
 
+def test_legCost():
+    distanceNm = 100
+    fuelKg = 2000
+    timeH = 10
+    distanceWeight = 1.0
+    priceFuel = 600.0
+    priceTime = 1700.0
+
+    assert legCost(distanceNm, fuelKg, timeH, distanceWeight, 0.0, priceFuel, priceTime) == pytest.approx(1300.0)
+    assert legCost(distanceNm, fuelKg, timeH, distanceWeight, 1.0, priceFuel, priceTime) == pytest.approx(17100.0)
+    assert legCost(distanceNm, fuelKg, timeH, distanceWeight, 0.5, priceFuel, priceTime) == pytest.approx(9200.0)
+
+def test_neighbors():
+    navGrid = NavGrid()
+    navGrid.latitudes = np.array([1.0, 0.5, 0.0])
+    navGrid.longitudes = np.array([0.0, 0.5, 1.0])
+
+    navGrid.validNodes = {(i, j) for i in range(3) for j in range(3)}
+
+    speeds = [10]
+
+    # center node should have 8 neighbors
+    moves = neighbors((1, 1), 0, navGrid, speeds)
+    assert len(moves) == 8
+
+    # corner node should have 3 neighbors
+    moves = neighbors((0, 0), 0, navGrid, speeds)
+    assert len(moves) == 3
+
+def test_neighbor_distance():
+    navGrid = NavGrid()
+    navGrid.latitudes = np.array([0.0])
+    navGrid.longitudes = np.array([0.0, 1.0])
+    navGrid.validNodes = {(0, 0), (0, 1)}
+
+    moves = neighbors((0, 0), 0, navGrid, [10])
+
+    assert len(moves) == 1
+
+    node, speed, heading, distance, timeH, arrivalTime = moves[0]
+
+    assert node == (0, 1)
+    assert speed == 10
+    assert distance == pytest.approx(60.108, rel=0.001)
+    assert heading == pytest.approx(90)
+    assert timeH == pytest.approx(6.0108, rel=0.001)
+    assert arrivalTime == pytest.approx(timeH)
 
 if __name__ == "__main__":
     test_astar()
+    test_astar_timeout(pytest.MonkeyPatch())
+    test_legCost()
+    test_neighbors()
+    test_neighbor_distance()
         

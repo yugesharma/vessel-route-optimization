@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 
 
 def seeWeatherData():
-    data_dir = os.path.join(os.path.dirname(__file__), "data/weatherData")
+    data_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data/weatherData")
     nc_path = os.path.join(data_dir, "weather_20261011_7day.nc")
 
     if os.path.exists(nc_path):

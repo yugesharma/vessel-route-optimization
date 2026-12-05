@@ -258,4 +258,3 @@ class RoutingService:
                 fuel+=(fuelDep+fuelArr)/2
             t+=timeH
         return fuel,unsafe,unfeasible,t - t0
-

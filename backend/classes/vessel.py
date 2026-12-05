@@ -84,10 +84,8 @@ class Vessel:
         R_calm = calmWaterResistance(V, waterTemp, self)  # N
         if speedKn in self.waveResistanceTable:
             R_wave = weather["Hs"]**2*lookupT(self,weather["Tp"], weather["waveDir"] - headingDeg, speedKn)  # N, may be < 0
-            R_wave_lookup=R_wave
         else:
             R_wave = waveAddedResistance(self, weather["Hs"], weather["Tp"], weather["waveDir"] - headingDeg, V)  # N, may be < 0
-            R_wave_lookup=0
         R_wind = windResistance(self, weather["windSpeed"], weather["windDir"], headingDeg, V)  # N, < 0 in a tailwind
         # floor R_wave and R_wind at 0 so no leg beats calm water; keeps the A* heuristic admissible
         

@@ -1,7 +1,7 @@
 # main.py
 
 import asyncio
-from environmentDataService import getWeatherData, DATE_STRING, FORECAST_HOURS, VALID_HOURS
+from environmentDataService import initializeWeatherData, DATE_STRING, VALID_HOURS
 from classes.route import Route
 from RouteCalculation import RoutingService, RouteSearchTimeout
 from classes.vessel import vsl
@@ -18,7 +18,7 @@ from fastapi import HTTPException
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.weather=asyncio.create_task(asyncio.to_thread(getWeatherData))
+    app.state.weather=asyncio.create_task(asyncio.to_thread(initializeWeatherData))
     yield
 
 app = FastAPI(lifespan=lifespan)
@@ -81,7 +81,6 @@ def runRoute(request: RouteRequest, onProgress=None):
 
     if result is None:
         raise NoFeasibleRoute("No valid route found with the selected constraints")
-        #raise HTTPException(status_code=422, detail = "No valid route found with the selected constraints")
     route, basicRouteFuel, unsafe, unfeasible, basicRouteTime = result
 
     return {"optimizedRouteLegs": route.routePoints, "optimizedRouteDistance": route.totalDistance, "optimizedRouteTime": route.totalTime, "optimizedRouteFuel": route.totalFuel, "basicRouteFuel": basicRouteFuel, "basicRouteUnsafe": unsafe, "basicRouteUnfeasible": unfeasible, "basicRouteTime": basicRouteTime}

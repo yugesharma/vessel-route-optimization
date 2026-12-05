@@ -13,7 +13,6 @@ _forecastLock=threading.Lock()
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.colors as mcolors
-import matplotlib.cm as cm
 from geographicDataService import cropToBox
 
 DATE_STRING = date.today().strftime("%Y%m%d")
@@ -93,13 +92,6 @@ def downloadWeatherData(weather_dir: str) -> list[str]:
     return step_files
 
 
-def saveData(response, file_name, file_dir):
-    os.makedirs(file_dir, exist_ok=True)
-    out_path = os.path.join(file_dir, f"{file_name}_{DATE_STRING}.grib2")
-    with open(out_path, "wb") as f:
-        f.write(response.content)
-    print(f"{file_name} data saved to {out_path}")
-    return out_path
 
 
 def combineWeatherForecast(step_files: list[str], weather_dir: str) -> str:
@@ -181,7 +173,7 @@ def getWeatherForecast(weather_dir: str) -> str:
                 return out_path
             return combineWeatherForecast(downloadWeatherData(weather_dir), weather_dir)
 
-def getWeatherData():
+def initializeWeatherData():
     data_dir = os.path.join(os.path.dirname(__file__), "data")
     weather_dir = os.path.join(data_dir, "weatherData")
 
@@ -201,13 +193,6 @@ def getWeatherData():
                 else:
                     os.remove(os.path.join(weather_dir, file))
                 
-def cropWeather (globalWeather,bbox):
-    croppedWeather = globalWeather.sel(
-    latitude=slice(bbox["toplat"], bbox["bottomlat"]),
-    longitude=slice(bbox["leftlon"], bbox["rightlon"])
-)
-    
-    return croppedWeather
 
 if __name__ == "__main__":
-    getWeatherData()
+    initializeWeatherData()

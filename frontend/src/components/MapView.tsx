@@ -5,6 +5,7 @@ import WeatherSlider from './WeatherSlider'
 import { Waves } from 'lucide-react'
 import Legend from './Legend'
 import AnimatedMapBoat from './animatedBoat'
+import type { TrackPoint } from '../utils/TrackShip'
 
 type MapClickHandlerProps = {
   onMapClick: (latlng: [number, number]) => void
@@ -50,12 +51,12 @@ type MapViewProps = {
   duration: number | null
   overlayReady: boolean
   overlayDate: string | null
-  overlayHours: number[] | null
+  overlayHours: string[] | null
   exploredBatches: [number, number][][]
   frontierNodes: [number, number][]
   currBestPath: [number, number][] | null
   generating: boolean
-  
+  trackShipPoints: TrackPoint[] | null
   
 }
 
@@ -97,7 +98,7 @@ function MapView({showResults, startPoint, endPoint, setStartPoint, setEndPoint,
   setStartLocation, setEndLocation, basicRoutePoints, optimizedRoutePoints, comparisonRoutePoints, comparisonRouteLabel,
   comparisonRouteDistance, comparisonRouteTime, comparisonRouteFuel, comparisonRouteAvgSpeed,
   optimizedRouteDistance, optimizedRouteTime, optimizedRouteFuel, optimizedRouteAvgSpeed,
-  overlayReady, overlayDate, overlayHours, exploredBatches, currBestPath, generating }: MapViewProps) {
+  overlayReady, overlayDate, overlayHours, exploredBatches, currBestPath, generating, trackShipPoints }: MapViewProps) {
   const [selectingStart, setSelectingStart] = useState(true)
   const [selectedRoute, setSelectedRoute] = useState<'comparison' | 'optimized' | null>(null)
   const hoverRef = useRef<HTMLDivElement>(null)
@@ -117,14 +118,19 @@ function MapView({showResults, startPoint, endPoint, setStartPoint, setEndPoint,
       setEndLocation(`${latlng[0].toFixed(4)}, ${latlng[1].toFixed(4)}`)
     }
   }
-  console.log("Selected route:", selectedRoute)
 
   const handleHover = (latlng: [number, number]) => {
     if (hoverRef.current) {
       hoverRef.current.textContent = `${latlng[0].toFixed(4)}, ${latlng[1].toFixed(4)}`
     }
   }
-  
+
+  useEffect(() => setSelectedOverlayHour(0), [trackShipPoints])
+  const selectedPoint = trackShipPoints?.[selectedOverlayHour]
+  const overlayIdx = selectedPoint ? Math.floor(selectedPoint.t / 3) : selectedOverlayHour
+  const overlayHour = overlayHours?.[overlayIdx]
+  const url=overlayHour?`/wave-overlays/${overlayDate}/${overlayHour}.png`:null
+
   return( 
   <div className={`map-wrapper${generating ? '' : ' search-done'}`}>
     <MapContainer
@@ -143,6 +149,7 @@ function MapView({showResults, startPoint, endPoint, setStartPoint, setEndPoint,
   <MapClickHandler onMapClick={handleMapClick} onHover={handleHover} />
 
   
+  {selectedPoint && <CircleMarker center={[selectedPoint.lat, selectedPoint.lon]} radius={5} pathOptions={{ color: 'green' }} />}
 
   {exploredBatches && exploredBatches.length > 0 && (
     <Pane name='explored' style={{zIndex:410}}>
@@ -161,10 +168,11 @@ function MapView({showResults, startPoint, endPoint, setStartPoint, setEndPoint,
 
   {endPoint && <CircleMarker center={basicRoutePoints.at(-1) ?? endPoint} radius={5} pathOptions={{ color: 'blue' }} />}
 
-  {showWaveOverlay && overlayReady && overlayHours && [-360, 0, 360].map(shift => (
+
+  {showWaveOverlay && overlayReady && overlayHours && url && [-360, 0, 360].map(shift => (
     <ImageOverlay
       key={shift}
-      url={`/wave-overlays/${overlayDate}/${overlayHours[selectedOverlayHour]}.png`}
+      url={url}
       bounds={[[-85.0511, -180.125 + shift], [85.0511, 179.875 + shift]]}
       opacity={0.5}
     />
@@ -206,7 +214,9 @@ function MapView({showResults, startPoint, endPoint, setStartPoint, setEndPoint,
       setSelectedRoute(null)
     }
   }}/>
+  
 )}
+
 
 </MapContainer>
 
@@ -263,7 +273,7 @@ function MapView({showResults, startPoint, endPoint, setStartPoint, setEndPoint,
   <Waves size={20} strokeWidth={1.75} />
 </button>
   <Legend visible={showWaveOverlay} />
-  <WeatherSlider overlayReady={overlayReady} overlayDate={overlayDate} overlayHours={overlayHours} selectedOverlayHour={selectedOverlayHour} setSelectedOverlayHour={setSelectedOverlayHour}/>
+  <WeatherSlider overlayReady={overlayReady} overlayDate={overlayDate} overlayHours={overlayHours} selectedOverlayHour={selectedOverlayHour} setSelectedOverlayHour={setSelectedOverlayHour} overlayIdx={overlayIdx} shipTime={selectedPoint?.t ?? null} trackLength={trackShipPoints?.length ?? 0}/>
 </div>
 );
 }

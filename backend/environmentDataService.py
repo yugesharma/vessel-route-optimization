@@ -58,6 +58,7 @@ class EnvironmentDataService:
                 "windDir": float(a["wdir"][s, row, col])}
 
     def getCycleStart(self):
+        print('cycle start: ',self.validHours[0])
         return self.validHours[0]
 
 def downloadWeatherData(weather_dir: str) -> list[str]:

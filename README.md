@@ -2,14 +2,20 @@
 
 A weather-routing web app for ships. Pick two points on the ocean and a departure time; it returns the route that minimises a blend of fuel cost, time cost and distance, using the current 7-day wave and wind forecast, and draws the search on the map as it runs.
 
+## Team
+
+- Henry Graves
+- Yugesh Sharma
+
 ## What it does
 
 - Finds a land-avoiding reference route between any two sea points, then searches a 300 nm corridor around it for a cheaper one.
 - Runs a time-dependent A\* search over the 0.25° NOAA GEFS-Wave forecast grid (3-hourly, 7 days). Each move picks a heading and one of five speeds (6 to 14 kn), so the route can slow down, speed up or go around bad weather.
 - Prices every leg with a vessel model: Holtrop-Mennen calm-water resistance, added resistance in waves (SNNM, ITTC 7.5-04-01-01.1) and wind resistance (Park et al. 2024), converted to engine power and fuel burned.
-- Rejects legs the ship cannot sail: waves above the operating limit (8 m significant height) or power above 90 % of engine MCR.
+- Lets users adjust the fuel-versus-time cost weighting and maximum significant wave height (default 8 m). Rejects legs at or above the selected wave limit or requiring power above 90 % of engine MCR.
 - Streams explored nodes and the current best path to the browser over a WebSocket, and shows the wave forecast as a map overlay with a forecast-hour slider.
-- Reports distance, time, fuel and average speed for the optimised route next to the reference route.
+- Reports distance, time, fuel and average speed for the optimised route, comparing it with the reference route or the previous optimised route after recalculation.
+- Exports reference and optimised route waypoints in RTZ 1.2 format.
 
 The vessel is the KVLCC2 tanker (320 m), a standard published hull. Fuel prices and time-charter rates are defaults in the code.
 
@@ -36,7 +42,19 @@ The state includes arrival time because the cost of leaving a node depends on wh
 | Backend | Python, FastAPI, WebSockets, xarray, cfgrib, NumPy, shapely, pyproj, searoute |
 | Frontend | React, TypeScript, Vite, Leaflet (react-leaflet) |
 | Data | NOAA GEFS-Wave 0.25° (NOMADS), control member: wave height, period, direction, wind speed, wind direction |
-| Tests | pytest |
+| Tests | pytest, Vitest |
+
+## Project structure
+
+- `backend/main.py` — FastAPI endpoints and WebSocket handling.
+- `backend/classes/` — vessel, route and navigation grid models.
+- `backend/services/` — routing, environmental and geographic data services.
+- `backend/resistance/` — vessel resistance calculations.
+- `backend/scripts/` — diagnostic and performance evaluation scripts.
+- `backend/tests/` — automated backend tests.
+- `backend/data/` — tracked static sea mask; downloaded weather, generated test fixtures and wave overlays are ignored by Git.
+- `frontend/src/` — React application, map, UI components and API integration.
+- `frontend/tests/` — frontend system tests.
 
 ## Run it
 
@@ -47,15 +65,15 @@ Requirements: Python 3.14+, [uv](https://docs.astral.sh/uv/), Node.js.
 ```bash
 cd backend
 uv sync
-echo "GEOAPIFY_API_KEY=your_key" > .env    # used for place-name search
+ # Create .env with GEOAPIFY_API_KEY=your_key for place-name search
 uv run fastapi dev main.py                 # http://localhost:8000
 ```
 
-The backend needs a 0.25° sea mask at `backend/data/geographicData/sea_mask_0.25deg.nc` (the `data/` folder is not in the repo).
+The repository includes the precomputed 0.25° NetCDF sea mask at `backend/data/geographicData/sea_mask_0.25deg.nc` (approximately 1 MB). It represents sea and land on the weather grid and uses Natural Earth 1:10m land data (https://www.naturalearthdata.com/). No separate sea mask download or generation is required. Raw shapefiles, weather downloads and generated overlays remain excluded from Git. A Geoapify API key is needed for place-name search; map-based point selection does not require it.
 
-On first start each day the backend downloads the latest 00z forecast (57 GRIB2 files), combines them into one NetCDF file and renders the wave overlays. This takes a few minutes; later starts reuse the files.
+On first start each day the backend downloads that day's 00z forecast (57 GRIB2 files), combines them into one NetCDF file and renders the wave overlays. This requires internet access and can take several minutes; later starts reuse the files. Wait for weather initialization to complete before generating routes. If the current day's forecast is not yet available from NOAA, retry once it is published.
 
-**Frontend**
+**Frontend** (in a separate terminal, from the repository root)
 
 ```bash
 cd frontend
@@ -77,10 +95,20 @@ Click the map (or search by name) to set the start and end points, choose a depa
 
 ## Tests
 
+### Backend (pytest)
+
+From the repository root, start the backend once and wait for the forecast download to finish. Stop it or use a separate terminal. The system tests use controlled calm, moderate and storm weather fixtures generated from a saved forecast; generate them before running the suite:
+
 ```bash
 cd backend
+uv sync
+PYTHONPATH=. uv run python tests/conftest.py
 uv run pytest
 ```
+
+To run only the backend system tests: `uv run pytest tests/system`.
+
+Unit tests cover A* search, search timeout, leg cost, neighbor selection and distance, calm-water resistance, JONSWAP spectrum, SNNM transfer, wave added resistance and wind resistance.
 
 - Calm-water resistance matches the published Holtrop-Mennen worked example within 1 %.
 - Wave added resistance calculations match the ones in the research paper for correctness.
@@ -88,11 +116,46 @@ uv run pytest
 - Wind resistance is positive in a head wind, negative in a following wind and symmetric port/starboard; a tailwind never makes a leg cheaper than calm water.
 - A\* on a small grid goes straight in calm weather and routes around a block of high waves.
 
+Backend system tests cover:
+
+| Test | Coverage |
+|---|---|
+| ST-01 | Route generation between ocean coordinates |
+| ST-02 | Land avoidance at route points and sampled segments |
+| ST-03 | Consistent weather retrieval from a saved forecast |
+| ST-04 | Weather-dependent optimization and route metric totals |
+| ST-05 | Fuel versus time preference recalculation |
+| ST-06 | Maximum wave height preference recalculation |
+| ST-07 | No feasible route handling |
+| ST-08 | WebSocket search timeout handling |
+| Additional | Calm-weather route generation |
+
+The final backend test run reported 19 passing tests. Manual end-to-end application testing was also completed.
+
+### Frontend (Vitest)
+
+From the repository root:
+
+
+```bash
+cd frontend
+npm ci
+npm test
+npm run build
+```
+
+ST-09 (`frontend/tests/system/DownloadRoute.test.ts`) contains three automated cases: reference route RTZ export, optimised route RTZ export, and longitude normalization. The tests check XML structure, waypoint coordinates, filenames and browser download behavior using mocks. They do not require a running backend.
+
 ## Limitations
 
 - One generic hull and one forecast member; no currents.
 - Weather is taken at the nearest forecast step, and voyages longer than 7 days reuse the last step.
-- Very long voyages (e.g. Tokyo → Los Angeles, ~5000 nm) can take a long time to search.
+- Very long or difficult voyages may exceed the 120-second search limit. A timeout does not establish that no feasible route exists.
+
+## Future work
+
+- Review concurrent request handling, isolate mutable vessel state where needed, and ensure resistance lookup tables can be safely shared across simultaneous requests.
+- Extend routing to multiple vessel models, ocean currents and ensemble-based forecast uncertainty.
 
 ## References
 

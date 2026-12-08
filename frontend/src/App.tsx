@@ -92,10 +92,10 @@ function App() {
         
         const legs = data.optimizedRouteLegs ?? []
 
-        const optimizedDistance = legs.reduce((sum: number, leg: any) => { return sum + leg.distNm},0)
-        const optimizedTime = legs.reduce((sum: number, leg: any) => { return sum + leg.timeH},0)
-        const optimizedFuel = legs.reduce((sum: number, leg: any) => { return sum + leg.fuelKg},0)
-        const optimizedAvgSpeed = optimizedDistance / optimizedTime
+        const optimizedDistance = data.optimizedRouteDistance
+        const optimizedTime = data.optimizedRouteTime
+        const optimizedFuel = data.optimizedFuel
+        const optimizedAvgSpeed = optimizedTime > 0 ? optimizedDistance / optimizedTime : 0
         setCurrBestPath([])
         setOptimizedRouteAvgSpeed(optimizedAvgSpeed)
         setOptimizedRouteDistance(optimizedDistance)

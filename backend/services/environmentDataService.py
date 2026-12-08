@@ -186,13 +186,16 @@ def initializeWeatherData():
     
 
     if os.path.exists(os.path.join(weather_dir, "steps_" + DATE_STRING)):
-        for file in os.listdir(weather_dir):
-            dataDate=re.search(r'\d{8}', file).group(0)
-            if dataDate and dataDate < DATE_STRING:
-                if os.path.isdir(os.path.join(weather_dir, file)):
-                    shutil.rmtree(os.path.join(weather_dir, file))
-                else:
-                    os.remove(os.path.join(weather_dir, file))
+        removeOldWeatherData(weather_dir)
+
+def removeOldWeatherData(weather_dir):
+    for file in os.listdir(weather_dir):
+        dataDate=re.search(r'\d{8}', file)
+        if dataDate and dataDate.group(0) < DATE_STRING:
+            if os.path.isdir(os.path.join(weather_dir, file)):
+                shutil.rmtree(os.path.join(weather_dir, file))
+            else:
+                os.remove(os.path.join(weather_dir, file))
                 
 
 if __name__ == "__main__":

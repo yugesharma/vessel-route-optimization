@@ -99,7 +99,7 @@ function App() {
         }
         const optimizedDistance = data.optimizedRouteDistance
         const optimizedTime = data.optimizedRouteTime
-        const optimizedFuel = data.optimizedFuel
+        const optimizedFuel = data.optimizedRouteFuel
         const optimizedAvgSpeed = optimizedTime > 0 ? optimizedDistance / optimizedTime : 0
         setCurrBestPath([])
         setOptimizedRouteAvgSpeed(optimizedAvgSpeed)
@@ -324,7 +324,7 @@ function App() {
     setBasicRouteAvgSpeed(null)
     setRouteDistance(null)
     setDuration(null)
-    
+    setTrackShipPoints([])
   }
 
   const comparisonRoutePoints = previousRoute?.points ?? basicRoutePoints

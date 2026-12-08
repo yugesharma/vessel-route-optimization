@@ -4,6 +4,8 @@ import services.routingService as RouteCalculation
 from classes.navGrid import NavGrid
 from services.routingService import legCost, RoutingService, RouteSearchTimeout
 from classes.vessel import Vessel, SternShape
+from classes.route import Route
+from services.routingService import geod
 
 class FakeWeather:
     def __init__(self, badWeatherNodes):
@@ -14,7 +16,7 @@ class FakeWeather:
             return {"Hs": 15, "Tp": 10, "waveDir": 90, "windSpeed": 0, "windDir": 0}
         return {"Hs": 0, "Tp": 0, "waveDir": 0, "windSpeed": 0, "windDir": 0}
 
-def run_astar(start,goal,badWeatherNodes,n=7):
+def run_astar(start,goal,badWeatherNodes,n=7,returnSearch=False):
     navGrid = NavGrid()
     navGrid.latitudes=1-np.arange(n)*0.25
     navGrid.longitudes=np.arange(n)*0.25
@@ -46,6 +48,8 @@ def run_astar(start,goal,badWeatherNodes,n=7):
     service.environmentDataService = weather
     service.timeBinSize = 1
     key,_,parents=service.aStar(start,goal,0,speeds,costMin)
+    if returnSearch:
+        return key,parents,service
     path=[]
     while key is not None:
         path.append(key[0])
@@ -71,6 +75,23 @@ def test_astar_timeout(monkeypatch):
 
     with pytest.raises(RouteSearchTimeout):
         run_astar((3,0),(3,6),set())
+
+def test_route_totals():
+    key,parents,service=run_astar((3,0),(3,6),{(2,2),(3,2),(3,3),(4,3)},returnSearch=True)
+    legs=service.reconstructPath(parents,key,0)
+    route=Route(None,None,legs)
+
+    assert route.totalTime == pytest.approx(legs[-1]["arrivalTime"])
+    geodNm=sum(geod.inv(a["lon"],a["lat"],b["lon"],b["lat"])[2]/1852 for a,b in zip(legs,legs[1:]))
+    assert route.totalDistance == pytest.approx(geodNm)
+    assert route.totalFuel == pytest.approx(sum(l["fuelKg"] for l in legs[1:])) and route.totalFuel > 0
+    used=[l["speedKn"] for l in legs[1:]]
+    assert min(used)-1e-9 <= route.getAverageSpeed() <= max(used)+1e-9
+
+def test_route_totals_start_is_goal():
+    start=[{"lat":0,"lon":0,"speedKn":None,"headingDeg":None,"arrivalTime":5,"distNm":0.0,"timeH":0.0,"fuelKg":0.0}]
+    route=Route(None,None,start)
+    assert (route.totalDistance,route.totalTime,route.totalFuel,route.getAverageSpeed())==(0.0,0.0,0.0,0.0)
 
 def test_legCost():
     distanceNm = 100

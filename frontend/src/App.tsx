@@ -4,6 +4,7 @@ import Sidebar from './components/Sidebar'
 import ResultsSidebar from './components/ResultsSidebar'
 import { useState, useEffect, useRef } from 'react'
 import { getBaseRoute, getOverlayInfo } from './api'
+import {TrackShip, type TrackPoint} from './utils/TrackShip'
 
 type RouteResult = {
   points: [number, number][]
@@ -14,6 +15,7 @@ type RouteResult = {
   fuelTimeWeight: number
   maxWaveHeight: number
 }
+
 
 function App() {
   const [startPoint, setStartPoint] = useState<[number, number] | null>(null)
@@ -35,6 +37,7 @@ function App() {
   const [basicRouteUnsafe, setBasicRouteUnsafe] = useState<number | null>(null)
   const [basicRouteUnfeasible, setBasicRouteUnfeasible] = useState<number | null>(null)
   const [basicRouteAvgSpeed, setBasicRouteAvgSpeed] = useState<number | null>(null)
+  const [trackShipPoints, setTrackShipPoints] = useState<TrackPoint[]>([])
   const [optimizedRouteDistance, setOptimizedRouteDistance] = useState<number | null>(null)
   const [optimizedRouteTime, setOptimizedRouteTime] = useState<number | null>(null)
   const [optimizedRouteFuel, setOptimizedRouteFuel] = useState<number | null>(null)
@@ -47,7 +50,7 @@ function App() {
   const [generating, setGenerating] = useState(false)
   const [overlayReady, setOverlayReady] = useState(false)
   const [overlayDate, setOverlayDate] = useState<string | null>(null)
-  const [overlayHours, setOverlayHours] = useState<number[] | null>(null)
+  const [overlayHours, setOverlayHours] = useState<string[] | null>(null)
   const [currBestPath, setCurrBestPath] = useState<[number, number][] | null>(null)
 
   const [showResults, setShowResults] = useState(false)
@@ -91,7 +94,9 @@ function App() {
       if(data.type==='result'){
         
         const legs = data.optimizedRouteLegs ?? []
-
+        if (legs.length>0){
+          setTrackShipPoints(TrackShip(legs))
+        }
         const optimizedDistance = data.optimizedRouteDistance
         const optimizedTime = data.optimizedRouteTime
         const optimizedFuel = data.optimizedFuel
@@ -369,7 +374,7 @@ function App() {
               optimizedRouteFuel={optimizedRouteFuel} optimizedRouteAvgSpeed={optimizedRouteAvgSpeed} 
               routeDistance={routeDistance} duration={duration} overlayReady={overlayReady} overlayDate={overlayDate} 
               overlayHours={overlayHours} exploredBatches={exploredBatches} frontierNodes={frontierNodes} 
-              currBestPath={currBestPath} generating={generating} />
+              currBestPath={currBestPath} generating={generating} trackShipPoints={trackShipPoints}/>
     </div>
   )
 }

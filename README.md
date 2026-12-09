@@ -78,9 +78,9 @@ vessel-route-optimization/
 │       ├── test_astar.py
 │       ├── test_resistance.py
 │       └── system/
-│           ├── test_environmental_data.py
-│           ├── test_route_geometry.py
-│           └── test_route_optimization.py
+│           ├── test_01_route_geometry.py
+│           ├── test_02_environmental_data.py
+│           └── test_03_route_optimization.py
 └── frontend/
     ├── package.json
     ├── package-lock.json
@@ -159,13 +159,16 @@ uv run pytest
 
 To run only the backend system tests: `uv run pytest tests/system`.
 
-Unit tests cover A* search, search timeout, leg cost, neighbor selection and distance, calm-water resistance, JONSWAP spectrum, SNNM transfer, wave added resistance and wind resistance.
+Unit tests cover A* search, search timeout, route metric calculations, identical start and destination handling, leg cost, neighbor selection and distance, calm-water resistance, JONSWAP spectrum, SNNM transfer, wave added resistance and wind resistance.
 
 - Calm-water resistance matches the published Holtrop-Mennen worked example within 1 %.
 - Wave added resistance calculations match the ones in the research paper for correctness.
 - A leg above 90 % MCR is rejected; negative added wave resistance is floored at zero.
 - Wind resistance is positive in a head wind, negative in a following wind and symmetric port/starboard; a tailwind never makes a leg cheaper than calm water.
 - A\* on a small grid goes straight in calm weather and routes around a block of high waves.
+
+- Route distance, duration, fuel consumption and average speed are checked against reconstructed route legs, geodesic distance and selected speeds.
+- A route with identical start and destination points returns zero distance, duration, fuel consumption and average speed.
 
 Backend system tests cover:
 
@@ -180,7 +183,7 @@ Backend system tests cover:
 | ST-07 | No feasible route handling |
 | ST-08 | WebSocket search timeout handling |
 
-The backend suite contains 18 tests (10 unit tests and 8 system tests).
+The backend suite contains 22 tests (14 unit tests and 8 system tests).
 
 ### Frontend (Vitest)
 
@@ -195,7 +198,7 @@ npm run build
 
 ST-09 (`frontend/tests/system/DownloadRoute.test.ts`) contains three automated cases: reference route RTZ export, optimised route RTZ export, and longitude normalization. The tests check XML structure, waypoint coordinates, filenames and browser download behavior using mocks. They do not require a running backend.
 
-Final automated verification was completed on December 9, 2026. All 21 automated tests passed (10 backend unit tests, 8 backend system tests and 3 frontend test cases). The frontend production build also succeeded. The complete automated test report, including individual test results and dependency warnings, is available in [test_results.txt](./test_results.txt).
+Final automated verification was completed on December 9, 2026. All 25 automated tests passed (14 backend unit tests, 8 backend system tests and 3 frontend test cases). The frontend production build also succeeded. The complete automated test report, including individual test results and dependency warnings, is available in [test_results.txt](./test_results.txt). An additional HTML report of the backend tests is available in [test_report.html](./backend/results/test_report.html).
 
 ### User acceptance testing
 

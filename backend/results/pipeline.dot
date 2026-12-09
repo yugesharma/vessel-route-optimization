@@ -1,0 +1,45 @@
+// Voyage Router pipeline. Render: dot -Tsvg pipeline.dot -o pipeline.svg && dot -Tpng -Gdpi=200 pipeline.dot -o pipeline.png
+digraph pipeline {
+  rankdir=TB; newrank=true; nodesep=0.5; ranksep=0.4; pad=0.3;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=13, penwidth=1.4, margin="0.18,0.10"];
+  edge [color="#555555", penwidth=1.4, arrowsize=0.8];
+
+  // ---- once per forecast cycle
+  subgraph cluster_offline {
+    label="Once per forecast cycle"; fontname="Helvetica-Bold"; fontsize=14; style="rounded,dashed"; color="#999999";
+    gefs [label=<<b>GEFS-Wave download</b><br/><font point-size="11">NOMADS, control member, 0.25° global<br/>Hs, Tp, wave dir, 10 m wind · 0–168 h, 3-hourly</font>>, fillcolor="#e8eef7", color="#3b6fb6"];
+    mask [label=<<b>Sea mask</b><br/><font point-size="11">0.25° land/sea raster</font>>, fillcolor="#e8eef7", color="#3b6fb6"];
+  }
+
+  // ---- per query
+  subgraph cluster_query {
+    label="Per route request"; fontname="Helvetica-Bold"; fontsize=14; style="rounded,dashed"; color="#999999";
+
+    input [label=<<b>Request</b><br/><font point-size="11">start, end, departure time<br/>fuel/time weight, Hs limit</font>>, fillcolor="#ffffff", color="#333333"];
+    searoute [label=<<b>Reference path</b><br/><font point-size="11">searoute shipping lanes</font>>, fillcolor="#e8eef7", color="#3b6fb6"];
+    corridor [label=<<b>Corridor</b><br/><font point-size="11">300 nm buffer in Mercator<br/>continuous longitude across 180°</font>>, fillcolor="#e8eef7", color="#3b6fb6"];
+    crop [label=<<b>Crop to corridor box</b><br/><font point-size="11">forecast + sea mask<br/>in-memory arrays</font>>, fillcolor="#e8eef7", color="#3b6fb6"];
+    grid [label=<<b>Valid nodes</b><br/><font point-size="11">inside corridor ∧ sea ∧ wave data<br/>start/end snapped to nearest</font>>, fillcolor="#e8eef7", color="#3b6fb6"];
+
+    astar [label=<<b>A* search</b><br/><font point-size="11">state = (node, 3 h time bin)<br/>moves: 8 neighbours × 5 speeds<br/>f = g + h</font>>, fillcolor="#e3f3e9", color="#2e9e5b", penwidth=2.2];
+    edgecost [label=<<b>Edge cost</b><br/><font point-size="11">distance + fuel · $/t + time · $/h<br/>weather at both ends at sailing time<br/>skip if Hs ≥ limit or &gt; 90 % MCR</font>>, fillcolor="#e3f3e9", color="#2e9e5b"];
+    heur [label=<<b>Heuristic h</b><br/><font point-size="11">geodesic nm × cheapest<br/>calm-water cost per nm (admissible)</font>>, fillcolor="#e3f3e9", color="#2e9e5b"];
+
+    vessel [label=<<b>Vessel model</b><br/><font point-size="11">calm water: Holtrop-Mennen<br/>+ added wave: ITTC SNNM<br/>+ wind: Park et al. 2024<br/>→ brake power → fuel (SFOC)</font>>, fillcolor="#fdf0e3", color="#e08a2c"];
+
+    out [label=<<b>Optimised route</b><br/><font point-size="11">backtrack parents → legs<br/>speed, heading, ETA, fuel per leg<br/>totals: distance, time, fuel</font>>, fillcolor="#ffffff", color="#333333", penwidth=2.2];
+  }
+
+  input -> searoute -> corridor -> crop -> grid -> astar -> out;
+  gefs -> crop;
+  mask -> crop;
+  edgecost -> astar [label=<<font point-size="10">each move</font>>, fontname="Helvetica", constraint=false];
+  heur -> astar [label=<<font point-size="10">each new node</font>>, fontname="Helvetica", constraint=false];
+  vessel -> edgecost;
+
+  // layout: forecast inputs on the top row; heuristic | A* | edge cost side by side, vessel model above edge cost
+  {rank=same; input; gefs; mask;}
+  {rank=same; grid; vessel;}
+  {rank=same; edgecost; astar; heur;}
+  heur -> astar -> edgecost [style=invis];
+}

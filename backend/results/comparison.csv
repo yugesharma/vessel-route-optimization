@@ -1,0 +1,13 @@
+voyage,route,distNm,timeH,fuelT,nmAboveLimit,nmInfeasible
+Midway → Dutch Harbor (N. Pacific storm),optimised,1736.68,178.25,251.10,0.00,0.00
+Midway → Dutch Harbor (N. Pacific storm),weather-blind,1710.91,142.58,392.28,612.66,0.00
+Midway → Dutch Harbor (N. Pacific storm),searoute,1878.51,192.74,270.24,0.00,0.00
+St John's → Azores (N. Atlantic low),optimised,1453.25,133.63,202.93,0.00,0.00
+St John's → Azores (N. Atlantic low),weather-blind,1425.52,118.79,274.51,0.00,18.28
+St John's → Azores (N. Atlantic low),searoute,1552.94,143.01,212.63,223.66,0.00
+Bluff → Hobart (Southern Ocean),optimised,1265.67,143.30,243.75,0.00,0.00
+Bluff → Hobart (Southern Ocean),weather-blind,966.52,80.54,124.15,383.40,518.11
+Bluff → Hobart (Southern Ocean),searoute,1095.02,124.20,255.25,285.18,0.00
+Hong Kong → Manila (calm control),optimised,614.32,51.19,99.43,0.00,0.00
+Hong Kong → Manila (calm control),weather-blind,614.12,51.18,99.53,0.00,0.00
+Hong Kong → Manila (calm control),searoute,659.89,54.87,106.85,0.00,0.00

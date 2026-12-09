@@ -14,6 +14,7 @@ dependencies = [
     "netcdf4>=1.7.4",
     "pyproj>=3.8.0",
     "pytest>=9.1.1",
+    "pytest-html>=4.2.0",
     "requests>=2.34.2",
     "searoute>=1.6.0",
     "shapely>=2.1.2",

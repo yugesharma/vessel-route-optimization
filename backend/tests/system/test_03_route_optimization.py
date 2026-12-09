@@ -159,14 +159,16 @@ def test_ST06_recalculate_route_with_updated_wave_height(
     assert any(is_in_storm_region(point) for point in permissive_wave_height_points)
 
 
-def test_ST07_no_feasible_route(no_feasible_route_request):
+def test_ST07_report_no_feasible_route_when_wave_limit_blocks_all_paths(
+    no_feasible_route_request,
+):
     with pytest.raises(NoFeasibleRoute) as exc_info:
         runRoute(no_feasible_route_request)
 
     assert str(exc_info.value) == "No valid route found with the selected constraints"
 
 
-def test_ST08_timeout_route(timeout_route_request, monkeypatch):
+def test_ST08_report_search_timeout_over_websocket(timeout_route_request, monkeypatch):
     monkeypatch.setattr(RouteCalculation, "SEARCH_TIMEOUT_SECONDS", 0)
 
     client = TestClient(app)

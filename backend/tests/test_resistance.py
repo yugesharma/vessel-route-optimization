@@ -21,18 +21,21 @@ testVessel = Vessel(
     speeds=[6,8,10,12,14]
 )
 
-def test_calmWaterResistance():
+def test_calm_water_resistance_matches_holtrop_reference():
     print(calmWaterResistance(25*0.5144, 15.0,testVessel))
     assert calmWaterResistance(25*0.5144, 15.0,testVessel) == pytest.approx(1793.26e3,rel=0.01)
 
+def test_leg_fuel_is_infeasible_above_90_percent_mcr():
     calm = {"Hs": 0, "Tp": 0, "waveDir": 0, "windSpeed": 0, "windDir": 0}
     assert testVessel.legFuel(22, 0, 1, calm) is not None
     assert testVessel.legFuel(24, 0, 1, calm) is None
 
+def test_leg_fuel_floors_negative_wave_resistance_in_following_seas():
+    calm = {"Hs": 0, "Tp": 0, "waveDir": 0, "windSpeed": 0, "windDir": 0}
     w = {**calm, "Hs": 4, "Tp": 8, "waveDir": 150}
     assert testVessel.legFuel(6, 0, 1, w) == testVessel.legFuel(6, 0, 1, {**calm, "Tp": 8})
 
-def test_jonswap():
+def test_jonswap_spectrum_has_expected_mean_period():
     w=np.linspace(0.01, 40, 400_000)
     Hs=1.0
     Tp=10.0
@@ -42,7 +45,7 @@ def test_jonswap():
     assert 2*np.pi*m0/m1==pytest.approx(Tp*(0.7303 + 0.04936*gamma - 0.006556*gamma**2 + 0.0003610*gamma**3), rel=0.005)
 
 #Based on Kim et al. 2017. The expriments themselves vary by almost 30% so the range is wide
-def test_snnmTransfer():
+def test_snnm_transfer_matches_kim_2017_head_sea_experiment():
     lamL=1.2
     expected=7.8
     w=np.sqrt(2*np.pi*g/(lamL*vsl.L))
@@ -50,7 +53,7 @@ def test_snnmTransfer():
     sigma=snnmTransfer(omega, 0.0, vsl, 7.9739)[0]/(RHO*g*vsl.B**2/vsl.L)
     assert 0.7<sigma/expected<1.3, f"λ/L={lamL}: SNNM {sigma:.2f} vs exp {expected}"
 
-def test_waveAddedResistance():
+def test_wave_added_resistance_symmetry_hs_scaling_and_spectral_integral():
     V = 12 * 0.5144
     def R(Hs=3.0, Tp=9.0, rel=0):
         return waveAddedResistance(vsl, Hs, Tp, rel, V)
@@ -66,7 +69,7 @@ def test_waveAddedResistance():
     ref = 2 * np.trapezoid(snnmTransfer(w, 0.0, vsl, V) * jonswap(w, 3.0, 9.0), w)
     assert R() == pytest.approx(ref, rel=0.02)
 
-def test_windResistance():
+def test_wind_resistance_head_vs_tail_wind_and_fuel_floor():
     V = 12 * 0.5144
     assert windResistance(vsl, 10, 0, 0, V) > 0 > windResistance(vsl, 10, 180, 0, V)
     assert windResistance(vsl, 10, 60, 0, V) == windResistance(vsl, 10, 300, 0, V)
@@ -78,5 +81,5 @@ def test_windResistance():
     assert fuel(20, 180) == pytest.approx(vsl.calmWaterFuelPerNM(12) * 12)
 
 if __name__ == "__main__":
-    test_calmWaterResistance()
-    test_windResistance()
+    test_calm_water_resistance_matches_holtrop_reference()
+    test_wind_resistance_head_vs_tail_wind_and_fuel_floor()

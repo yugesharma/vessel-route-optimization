@@ -3,11 +3,6 @@ from pathlib import Path
 from pyproj import Geod
 from itertools import pairwise
 
-def test_calm_weather_route(calm_route):
-    assert len(calm_route["optimizedRouteLegs"])>1
-    assert calm_route["optimizedRouteDistance"]>0
-
-
 def test_ST01_calculate_route_with_two_ocean_coordinates(calm_route):
 
     # verify route generation

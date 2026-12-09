@@ -5,6 +5,7 @@ from classes.navGrid import NavGrid
 from services.routingService import legCost, RoutingService, RouteSearchTimeout
 from classes.vessel import Vessel, SternShape
 
+
 class FakeWeather:
     def __init__(self, badWeatherNodes):
         self.badWeatherNodes = badWeatherNodes
@@ -14,63 +15,89 @@ class FakeWeather:
             return {"Hs": 15, "Tp": 10, "waveDir": 90, "windSpeed": 0, "windDir": 0}
         return {"Hs": 0, "Tp": 0, "waveDir": 0, "windSpeed": 0, "windDir": 0}
 
-def run_astar(start,goal,badWeatherNodes,n=7):
-    navGrid = NavGrid()
-    navGrid.latitudes=1-np.arange(n)*0.25
-    navGrid.longitudes=np.arange(n)*0.25
-    navGrid.validNodes=set(map(tuple, np.argwhere(np.ones((n,n))).tolist()))
 
-    speeds=[6,8,12]
+def run_astar(start, goal, badWeatherNodes, n=7):
+    navGrid = NavGrid()
+    navGrid.latitudes = 1 - np.arange(n) * 0.25
+    navGrid.longitudes = np.arange(n) * 0.25
+    navGrid.validNodes = set(map(tuple, np.argwhere(np.ones((n, n))).tolist()))
+
+    speeds = [6, 8, 12]
     weather = FakeWeather(badWeatherNodes)
     testVessel = Vessel(
-    L=205.0, B=32.0, draft=10, TF=10, TA=10,  
-    CB=37500/205/32/10, CM=0.980, lcb=-0.75,
-    CWP=0.750, 
-    ABT=20, hB=4,  
-    AT=16,  
-    Cstern=SternShape.U_SHAPED_HOGNER,
-    #below values not in the original paper, but are needed for the calculation
-    kyy=0.25,
-    LE=60.0,  
-    eta=0.70,  
-    sfoc=175.0,  
-    mcrKw=27000.0, 
-    speeds=[6,8,10,12,14] 
-)
+        L=205.0,
+        B=32.0,
+        draft=10,
+        TF=10,
+        TA=10,
+        CB=37500 / 205 / 32 / 10,
+        CM=0.980,
+        lcb=-0.75,
+        CWP=0.750,
+        ABT=20,
+        hB=4,
+        AT=16,
+        Cstern=SternShape.U_SHAPED_HOGNER,
+        # below values not in the original paper, but are needed for the calculation
+        kyy=0.25,
+        LE=60.0,
+        eta=0.70,
+        sfoc=175.0,
+        mcrKw=27000.0,
+        speeds=[6, 8, 10, 12, 14],
+    )
 
-    costMin=min(legCost(1, testVessel.calmWaterFuelPerNM(speed), 1/speed, 1, 0.5, 600.0, 1700.0)
-                for speed in speeds)
-    
+    costMin = min(
+        legCost(
+            1, testVessel.calmWaterFuelPerNM(speed), 1 / speed, 1, 0.5, 600.0, 1700.0
+        )
+        for speed in speeds
+    )
+
     service = RoutingService(testVessel)
     service.navGrid = navGrid
     service.environmentDataService = weather
     service.timeBinSize = 1
-    key,_,parents=service.aStar(start,goal,0,speeds,costMin)
-    path=[]
+    key, _, parents = service.aStar(start, goal, 0, speeds, costMin)
+    path = []
     while key is not None:
         path.append(key[0])
-        key=parents[key] and parents[key][0]
+        key = parents[key] and parents[key][0]
 
     return path[::-1]
 
+
 def test_astar():
-    badWeatherNodes={(2,2),(2,3),(2,4),(3,2),(3,3),(3,4),(3,5),(4,2),(4,3),(4,4)}
-    badWeatherPath=run_astar((3,0),(3,6),badWeatherNodes)
-    print("badWeatherPath:",badWeatherPath)
+    badWeatherNodes = {
+        (2, 2),
+        (2, 3),
+        (2, 4),
+        (3, 2),
+        (3, 3),
+        (3, 4),
+        (3, 5),
+        (4, 2),
+        (4, 3),
+        (4, 4),
+    }
+    badWeatherPath = run_astar((3, 0), (3, 6), badWeatherNodes)
+    print("badWeatherPath:", badWeatherPath)
     assert not set(badWeatherPath) & badWeatherNodes
-    calmWeatherPath=run_astar((3,0),(3,6),set())
-    print("calmWeatherPath:",calmWeatherPath)
-    assert all(i==3 for (i,_) in calmWeatherPath)
-    assert calmWeatherPath[0]==(3,0)
-    assert calmWeatherPath[-1]==(3,6)
-    assert badWeatherPath[0]==(3,0)
-    assert badWeatherPath[-1]==(3,6)
+    calmWeatherPath = run_astar((3, 0), (3, 6), set())
+    print("calmWeatherPath:", calmWeatherPath)
+    assert all(i == 3 for (i, _) in calmWeatherPath)
+    assert calmWeatherPath[0] == (3, 0)
+    assert calmWeatherPath[-1] == (3, 6)
+    assert badWeatherPath[0] == (3, 0)
+    assert badWeatherPath[-1] == (3, 6)
+
 
 def test_astar_timeout(monkeypatch):
     monkeypatch.setattr(RouteCalculation, "SEARCH_TIMEOUT_SECONDS", 0)
 
     with pytest.raises(RouteSearchTimeout):
-        run_astar((3,0),(3,6),set())
+        run_astar((3, 0), (3, 6), set())
+
 
 def test_legCost():
     distanceNm = 100
@@ -80,9 +107,16 @@ def test_legCost():
     priceFuel = 600.0
     priceTime = 1700.0
 
-    assert legCost(distanceNm, fuelKg, timeH, distanceWeight, 0.0, priceFuel, priceTime) == pytest.approx(1300.0)
-    assert legCost(distanceNm, fuelKg, timeH, distanceWeight, 1.0, priceFuel, priceTime) == pytest.approx(17100.0)
-    assert legCost(distanceNm, fuelKg, timeH, distanceWeight, 0.5, priceFuel, priceTime) == pytest.approx(9200.0)
+    assert legCost(
+        distanceNm, fuelKg, timeH, distanceWeight, 0.0, priceFuel, priceTime
+    ) == pytest.approx(1300.0)
+    assert legCost(
+        distanceNm, fuelKg, timeH, distanceWeight, 1.0, priceFuel, priceTime
+    ) == pytest.approx(17100.0)
+    assert legCost(
+        distanceNm, fuelKg, timeH, distanceWeight, 0.5, priceFuel, priceTime
+    ) == pytest.approx(9200.0)
+
 
 def test_neighbors():
     navGrid = NavGrid()
@@ -102,6 +136,7 @@ def test_neighbors():
     # corner node should have 3 neighbors
     moves = service.neighbors((0, 0), 0, speeds)
     assert len(moves) == 3
+
 
 def test_neighbor_distance():
     navGrid = NavGrid()
@@ -124,10 +159,10 @@ def test_neighbor_distance():
     assert timeH == pytest.approx(6.0108, rel=0.001)
     assert arrivalTime == pytest.approx(timeH)
 
+
 if __name__ == "__main__":
     test_astar()
     test_astar_timeout(pytest.MonkeyPatch())
     test_legCost()
     test_neighbors()
     test_neighbor_distance()
-        

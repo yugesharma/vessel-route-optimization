@@ -1,7 +1,3 @@
-.App {
-  height: 100vh;
-}
-
 .map-container {
   height: 100%;
   width: 100%;
@@ -19,8 +15,59 @@
   box-sizing: border-box;
   font-size: 14px;
 }
-.transparent-bg {
-  background-color: rgba(255, 255, 255, 0.3); 
+
+.planner-sidebar {
+  overflow-y: auto;
+}
+
+.planner-header {
+  margin-bottom: 24px;
+}
+
+.planner-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.planner-brand > svg {
+  color: #009688;
+  flex-shrink: 0;
+}
+
+.planner-brand h2 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.planner-subtitle,
+.planner-description {
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.planner-subtitle {
+  margin: 4px 0 0;
+}
+
+.planner-description {
+  margin: 16px 0 0;
+}
+
+.planner-section-title {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  margin: 20px 0 16px;
+  color: var(--text-h);
+  font-size: 16px;
+}
+
+.planner-sidebar .results-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
 .form-group {
@@ -42,7 +89,9 @@
   color: var(--text-h);
   border: 1px solid var(--border);
   border-radius: 6px;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
 }
 
 .form-group input::placeholder {
@@ -65,8 +114,8 @@
   opacity: 0.7;
 }
 
-.form-group input[type="range"] {
-  padding: 5;
+.form-group input[type='range'] {
+  padding: 5px;
   width: 100%;
   background: transparent;
   border: none;
@@ -74,7 +123,7 @@
   cursor: pointer;
 }
 
-.form-group input[type="range"]:focus-visible {
+.form-group input[type='range']:focus-visible {
   box-shadow: none;
   outline: 2px solid rgba(0, 150, 136, 0.6);
   outline-offset: 2px;
@@ -95,11 +144,6 @@
   padding: 2px 6px;
   border-radius: 4px;
   font-size: 12px;
-}
-
-.range-labels {
-  display: flex;
-  justify-content: space-between;
 }
 
 .fuel-time-labels {
@@ -134,7 +178,9 @@
   z-index: 1000;
   background: var(--bg);
   color: var(--text-h);
-  box-shadow: inset 0 0 0 1px var(--border), var(--shadow);
+  box-shadow:
+    inset 0 0 0 1px var(--border),
+    var(--shadow);
   font-variant-numeric: tabular-nums;
   padding: 5px;
   font-size: 12px;
@@ -153,7 +199,9 @@
   z-index: 1000;
   background: var(--bg);
   color: var(--text-h);
-  box-shadow: inset 0 0 0 1px var(--border), var(--shadow);
+  box-shadow:
+    inset 0 0 0 1px var(--border),
+    var(--shadow);
   font-variant-numeric: tabular-nums;
   padding-top: 5px;
   padding-bottom: 2px;
@@ -172,7 +220,7 @@
   white-space: nowrap;
 }
 
-.weather-slider-input input[type="range"] {
+.weather-slider-input input[type='range'] {
   width: 90%;
   height: 10px;
   border-radius: 5px;
@@ -182,7 +230,7 @@
   cursor: pointer;
 }
 
-.weather-slider-input input[type="range"]:focus-visible {
+.weather-slider-input input[type='range']:focus-visible {
   outline: 2px solid rgba(0, 150, 136, 0.6);
   outline-offset: 2px;
 }
@@ -212,12 +260,14 @@
 
 .wave-legend {
   position: absolute;
-  bottom: 60px; 
+  bottom: 60px;
   right: 16px;
   z-index: 1000;
   background: var(--bg);
   color: var(--text-h);
-  box-shadow: inset 0 0 0 1px var(--border), var(--shadow);
+  box-shadow:
+    inset 0 0 0 1px var(--border),
+    var(--shadow);
   padding: 8px 10px;
   border-radius: 8px;
   font-size: 12px;
@@ -354,21 +404,6 @@
   gap: 16px;
 }
 
-.results-sidebar .results-actions button {
-  flex: 1;
-  padding: 10px 12px;
-  border: none;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.results-sidebar .results-actions button:first-child {
-  background-color: #009688;
-  color: white;
-}
-
 .results-sidebar .results-actions button:last-child {
   background-color: #90caf9;
   color: #1e293b;
@@ -430,7 +465,8 @@
 }
 
 @keyframes boat-rock {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0) rotate(-3deg);
   }
 
@@ -440,7 +476,8 @@
 }
 
 @keyframes wave-move {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateX(-5px);
   }
 
@@ -457,7 +494,7 @@
   }
 }
 
-/* Animated boat on map */ 
+/* Animated boat on map */
 .map-boat-icon {
   background: transparent;
   border: none;
@@ -506,81 +543,167 @@
 }
 
 .route-comparison-table {
-    width: 100%;
-    border-collapse: collapse;
-    table-layout: fixed;
-    font-size: 0.8rem;
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.8rem;
 }
 
 .route-comparison-table th,
 .route-comparison-table td {
-    padding: 12px 4px;
-    text-align: right;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    overflow-wrap: break-word;
+  padding: 8px 4px;
+  line-height: 1.4;
+  text-align: right;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  overflow-wrap: break-word;
 }
 
 .route-comparison-table th {
-    font-weight: 600;
-    vertical-align: bottom;
+  font-weight: 600;
+  vertical-align: bottom;
 }
 
 .route-comparison-table th:first-child,
 .route-comparison-table td:first-child {
-    text-align: left;
-    width: 30%;
+  text-align: left;
+  width: 34%;
 }
 
 .route-comparison-table th:nth-child(2) {
-    color: #9ca3af;
+  color: #9ca3af;
 }
 
 .route-comparison-table th:nth-child(3) {
-    color: #22c55e;
+  color: #22c55e;
 }
 
 .route-comparison-table td {
-    font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums;
 }
 
 .route-comparison-table tr:last-child td {
-    border-bottom: none;
+  border-bottom: none;
 }
 
 .route-comparison-changes {
-    margin-top: 16px;
-    padding-top: 12px;
-    border-top: 1px solid rgba(255, 255, 255, 0.15);
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
 }
 
 .route-comparison-changes h4 {
-    font-size: 0.85rem;
-    margin: 0 0 12px;
+  font-size: 0.85rem;
+  margin: 0 0 12px;
+}
+
+.change-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.change-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 4px;
+  background: #202128;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.change-card > span {
+  font-size: 0.75rem;
+  color: var(--text);
+}
+
+.change-card > strong {
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.change-card > small {
+  font-size: 0.65rem;
+  color: var(--text);
+  overflow-wrap: anywhere;
 }
 
 .change-reduction {
-    color: #22c55e;
+  color: #22c55e;
 }
 
 .change-increase {
-    color: #f87171;
+  color: #f87171;
 }
 
 .change-neutral {
-    color: #9ca3af;
+  color: #9ca3af;
 }
 
 .route-warning {
-    margin-top: 12px;
-    padding: 12px;
-    background: rgba(245, 158, 11, 0.1);
-    border-left: 3px solid #f59e0b;
-    border-radius: 4px;
-    font-size: 0.8rem;
-    color: #fbbf24;
+  margin-top: 12px;
+  padding: 12px;
+  background: rgba(245, 158, 11, 0.1);
+  border-left: 3px solid #f59e0b;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  color: #fbbf24;
 }
 
 .route-warning p {
-    margin: 6px 0 0;
-    line-height: 1.5;
+  margin: 6px 0 0;
+  line-height: 1.5;
+}
+
+.route-preferences .slider-header {
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.route-preferences .slider-header label {
+  margin-bottom: 0;
+}
+
+.route-preferences .priority-value {
+  color: #26a69a;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.route-preferences .fuel-time-labels {
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+.route-preferences .form-group + .form-group {
+  margin-top: 24px;
+}
+
+.route-preferences input.priority-slider {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 6px;
+  padding: 0;
+  margin: 8px 0;
+  border-radius: 4px;
+}
+
+.priority-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #009688;
+  cursor: pointer;
+}
+
+.priority-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: none;
+  border-radius: 50%;
+  background: #009688;
+  cursor: pointer;
 }

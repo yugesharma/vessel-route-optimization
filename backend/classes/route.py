@@ -14,4 +14,6 @@ class Route:
         return self.totalDistance / self.totalTime if self.totalTime else 0.0
 
     def getBaseRoute(self):
-        return sr.searoute(self.startPoint, self.endPoint, speed_knot=12.5, units="naut")
+        return sr.searoute(
+            self.startPoint, self.endPoint, speed_knot=12.5, units="naut"
+        )

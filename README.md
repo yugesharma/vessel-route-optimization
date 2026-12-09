@@ -13,7 +13,7 @@ A weather-routing web app for ships. Pick two points on the ocean and a departur
 - Runs a time-dependent A\* search over the 0.25° NOAA GEFS-Wave forecast grid (3-hourly, 7 days). Each move picks a heading and one of five speeds (6 to 14 kn), so the route can slow down, speed up or go around bad weather.
 - Prices every leg with a vessel model: Holtrop-Mennen calm-water resistance, added resistance in waves (SNNM, ITTC 7.5-04-01-01.1) and wind resistance (Park et al. 2024), converted to engine power and fuel burned.
 - Lets users adjust the fuel-versus-time cost weighting and maximum significant wave height (default 8 m). Rejects legs at or above the selected wave limit or requiring power above 90 % of engine MCR.
-- Streams explored nodes and the current best path to the browser over a WebSocket, and shows the wave forecast as a map overlay with a forecast-hour slider.
+- Streams explored nodes and the current best path to the browser over a WebSocket, and shows the wave forecast as a map overlay with a forecast-hour slider and vessel position along the optimised route.
 - Reports distance, time, fuel and average speed for the optimised route, comparing it with the reference route or the previous optimised route after recalculation.
 - Exports reference and optimised route waypoints in RTZ 1.2 format.
 
@@ -46,30 +46,81 @@ The state includes arrival time because the cost of leaving a node depends on wh
 
 ## Project structure
 
-- `backend/main.py` — FastAPI endpoints and WebSocket handling.
-- `backend/classes/` — vessel, route and navigation grid models.
-- `backend/services/` — routing, environmental and geographic data services.
-- `backend/resistance/` — vessel resistance calculations.
-- `backend/scripts/` — diagnostic and performance evaluation scripts.
-- `backend/tests/` — automated backend tests.
-- `backend/data/` — tracked static sea mask; downloaded weather, generated test fixtures and wave overlays are ignored by Git.
-- `frontend/src/` — React application, map, UI components and API integration.
-- `frontend/tests/` — frontend system tests.
+```text
+vessel-route-optimization/
+├── README.md
+├── test_results.txt
+├── backend/
+│   ├── main.py                         # FastAPI and WebSocket endpoints
+│   ├── pyproject.toml
+│   ├── uv.lock
+│   ├── PROJECT.md
+│   ├── classes/
+│   │   ├── navGrid.py
+│   │   ├── route.py
+│   │   └── vessel.py
+│   ├── services/
+│   │   ├── environmentDataService.py
+│   │   ├── geographicDataService.py
+│   │   └── routingService.py
+│   ├── resistance/
+│   │   ├── calmWaterResistance.py
+│   │   ├── waveAddedResistance.py
+│   │   └── windResistance.py
+│   ├── scripts/
+│   │   ├── evaluate_time_for_algorithm.py
+│   │   └── seeWeatherData.py
+│   ├── data/
+│   │   └── geographicData/
+│   │       └── sea_mask_0.25deg.nc
+│   └── tests/
+│       ├── conftest.py
+│       ├── test_astar.py
+│       ├── test_resistance.py
+│       └── system/
+│           ├── test_environmental_data.py
+│           ├── test_route_geometry.py
+│           └── test_route_optimization.py
+└── frontend/
+    ├── package.json
+    ├── package-lock.json
+    ├── vite.config.ts
+    ├── public/
+    ├── src/
+    │   ├── main.tsx
+    │   ├── App.tsx
+    │   ├── api.ts
+    │   ├── App.css
+    │   ├── index.css
+    │   ├── components/
+    │   │   ├── AnimatedBoat.tsx
+    │   │   ├── Legend.tsx
+    │   │   ├── MapView.tsx
+    │   │   ├── ResultsSidebar.tsx
+    │   │   ├── RoutePreferences.tsx
+    │   │   ├── Sidebar.tsx
+    │   │   └── WeatherSlider.tsx
+    │   └── utils/
+    │       ├── DownloadRoute.ts
+    │       └── TrackShip.ts
+    └── tests/
+        └── system/
+            └── DownloadRoute.test.ts
+```
 
 ## Run it
 
-Requirements: Python 3.14+, [uv](https://docs.astral.sh/uv/), Node.js.
+Requirements: Python 3.14+, uv, Node.js
 
 **Backend**
 
 ```bash
 cd backend
 uv sync
- # Create .env with GEOAPIFY_API_KEY=your_key for place-name search
 uv run fastapi dev main.py                 # http://localhost:8000
 ```
 
-The repository includes the precomputed 0.25° NetCDF sea mask at `backend/data/geographicData/sea_mask_0.25deg.nc` (approximately 1 MB). It represents sea and land on the weather grid and uses Natural Earth 1:10m land data (https://www.naturalearthdata.com/). No separate sea mask download or generation is required. Raw shapefiles, weather downloads and generated overlays remain excluded from Git. A Geoapify API key is needed for place-name search; map-based point selection does not require it.
+The repository includes the precomputed 0.25° NetCDF sea mask at `backend/data/geographicData/sea_mask_0.25deg.nc`. It represents sea and land on the weather grid and uses Natural Earth 1:10m land data (https://www.naturalearthdata.com/). No separate sea mask download or generation is required. Place-name search uses Geoapify, configured through `backend/.env`.
 
 On first start each day the backend downloads that day's 00z forecast (57 GRIB2 files), combines them into one NetCDF file and renders the wave overlays. This requires internet access and can take several minutes; later starts reuse the files. Wait for weather initialization to complete before generating routes. If the current day's forecast is not yet available from NOAA, retry once it is published.
 
@@ -77,11 +128,11 @@ On first start each day the backend downloads that day's 00z forecast (57 GRIB2 
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev                                # http://localhost:5173
 ```
 
-Click the map (or search by name) to set the start and end points, choose a departure time inside the forecast window, and press generate.
+Once both servers are running, open http://localhost:5173 in your browser. Click the map (or search by name) to set the start and end points, choose a departure time inside the forecast window, and press calculate.
 
 ## API
 
@@ -97,7 +148,7 @@ Click the map (or search by name) to set the start and end points, choose a depa
 
 ### Backend (pytest)
 
-From the repository root, start the backend once and wait for the forecast download to finish. Stop it or use a separate terminal. The system tests use controlled calm, moderate and storm weather fixtures generated from a saved forecast; generate them before running the suite:
+From the repository root, start the backend once and wait for the forecast download to finish. The system tests use controlled calm, moderate and storm weather fixtures generated from a saved forecast; generate them before running the suite:
 
 ```bash
 cd backend
@@ -128,14 +179,12 @@ Backend system tests cover:
 | ST-06 | Maximum wave height preference recalculation |
 | ST-07 | No feasible route handling |
 | ST-08 | WebSocket search timeout handling |
-| Additional | Calm-weather route generation |
 
-The final backend test run reported 19 passing tests. Manual end-to-end application testing was also completed.
+The backend suite contains 18 tests (10 unit tests and 8 system tests).
 
 ### Frontend (Vitest)
 
 From the repository root:
-
 
 ```bash
 cd frontend
@@ -146,16 +195,26 @@ npm run build
 
 ST-09 (`frontend/tests/system/DownloadRoute.test.ts`) contains three automated cases: reference route RTZ export, optimised route RTZ export, and longitude normalization. The tests check XML structure, waypoint coordinates, filenames and browser download behavior using mocks. They do not require a running backend.
 
+Final automated verification was completed on December 9, 2026. All 21 automated tests passed (10 backend unit tests, 8 backend system tests and 3 frontend test cases). The frontend production build also succeeded. The complete automated test report, including individual test results and dependency warnings, is available in [test_results.txt](./test_results.txt).
+
+### User acceptance testing
+
+All 15 user acceptance tests passed following corrective changes and retesting. Manual testing covered application startup, location selection, departure time, route preferences, route generation, route comparison, recalculation, weather visualization, vessel tracking, RTZ export, invalid input handling, no feasible route handling and returning to the voyage planner. Detailed test procedures and results are documented in the project Test Plan.
+
 ## Limitations
 
 - One generic hull and one forecast member; no currents.
 - Weather is taken at the nearest forecast step, and voyages longer than 7 days reuse the last step.
-- Very long or difficult voyages may exceed the 120-second search limit. A timeout does not establish that no feasible route exists.
+- Very long or difficult voyages may exceed the 240-second search limit. A timeout does not establish that no feasible route exists.
+- User-selected locations may be snapped to the nearest marine routing network endpoints. Inland locations may therefore be relocated to distant navigable waters.
 
 ## Future work
 
+- Update dependencies to address reported npm security advisories and Python dependency warnings; review React state updates in the boat animation and weather slider (four remaining ESLint errors).
 - Review concurrent request handling, isolate mutable vessel state where needed, and ensure resistance lookup tables can be safely shared across simultaneous requests.
 - Extend routing to multiple vessel models, ocean currents and ensemble-based forecast uncertainty.
+- Implement adaptive search termination to identify unproductive route searches earlier without prematurely terminating potentially feasible routes.
+- Improve endpoint validation by limiting the allowable distance between user-selected locations and their corresponding marine routing network endpoints.
 
 ## References
 

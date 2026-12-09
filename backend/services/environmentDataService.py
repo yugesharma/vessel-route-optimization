@@ -9,15 +9,17 @@ import matplotlib
 import re
 import shutil
 import threading
-_forecastLock=threading.Lock()
+
+_forecastLock = threading.Lock()
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.colors as mcolors
 from services.geographicDataService import cropToBox
 
 DATE_STRING = date.today().strftime("%Y%m%d")
-FORECAST_HOURS = list(range(0, 7 * 24 + 1, 3))  
-VALID_HOURS=[]
+FORECAST_HOURS = list(range(0, 7 * 24 + 1, 3))
+VALID_HOURS = []
+
 
 class EnvironmentDataService:
     def __init__(self):
@@ -39,26 +41,36 @@ class EnvironmentDataService:
 
     def cropWeather(self, globalWeather, bbox):
         croppedWeather = cropToBox(globalWeather, bbox)
-        croppedWeather = croppedWeather.assign(perpw=croppedWeather.perpw.fillna(5.0), dirpw=croppedWeather.dirpw.fillna(0.0))
+        croppedWeather = croppedWeather.assign(
+            perpw=croppedWeather.perpw.fillna(5.0),
+            dirpw=croppedWeather.dirpw.fillna(0.0),
+        )
 
         self.weatherField = croppedWeather
         self.validHours = croppedWeather.valid_time.values
         self.stepHours = croppedWeather.step.values / np.timedelta64(1, "h")
-        self.arrays = {v: croppedWeather[v].values for v in ("swh", "perpw", "dirpw", "ws", "wdir")}
+        self.arrays = {
+            v: croppedWeather[v].values for v in ("swh", "perpw", "dirpw", "ws", "wdir")
+        }
 
         return self.weatherField, self.validHours
-        
+
     def weatherAt(self, node, t):
         row, col = node
         s = min(max(round(t / 3), 0), len(self.stepHours) - 1)
         a = self.arrays
-        return {"Hs": float(a["swh"][s, row, col]), "Tp": float(a["perpw"][s, row, col]),
-                "waveDir": float(a["dirpw"][s, row, col]), "windSpeed": float(a["ws"][s, row, col]),
-                "windDir": float(a["wdir"][s, row, col])}
+        return {
+            "Hs": float(a["swh"][s, row, col]),
+            "Tp": float(a["perpw"][s, row, col]),
+            "waveDir": float(a["dirpw"][s, row, col]),
+            "windSpeed": float(a["ws"][s, row, col]),
+            "windDir": float(a["wdir"][s, row, col]),
+        }
 
     def getCycleStart(self):
-        print('cycle start: ',self.validHours[0])
+        print("cycle start: ", self.validHours[0])
         return self.validHours[0]
+
 
 def downloadWeatherData(weather_dir: str) -> list[str]:
     steps_dir = os.path.join(weather_dir, f"steps_{DATE_STRING}")
@@ -93,8 +105,6 @@ def downloadWeatherData(weather_dir: str) -> list[str]:
     return step_files
 
 
-
-
 def combineWeatherForecast(step_files: list[str], weather_dir: str) -> str:
     datasets = []
     for path in step_files:
@@ -109,8 +119,7 @@ def combineWeatherForecast(step_files: list[str], weather_dir: str) -> str:
     new_lon = ((combined.longitude + 180) % 360) - 180
     combined = combined.assign_coords(longitude=new_lon)
     combined = combined.sortby("longitude")
-    
-    
+
     if "surface" in combined.coords:
         combined = combined.drop_vars("surface")
 
@@ -127,52 +136,66 @@ def combineWeatherForecast(step_files: list[str], weather_dir: str) -> str:
 
     return out_path
 
+
 def createWeatherOverlay(weatherDir):
 
-        globalWeather = xr.open_dataset(os.path.join(weatherDir, f"weather_{DATE_STRING}_7day.nc"))
-        waveOverlayDir = os.path.join(
-            os.path.dirname(os.path.dirname(__file__)),
-            "data","waveOverlays", DATE_STRING)
-        done = os.path.join(waveOverlayDir, "done")
+    globalWeather = xr.open_dataset(
+        os.path.join(weatherDir, f"weather_{DATE_STRING}_7day.nc")
+    )
+    waveOverlayDir = os.path.join(
+        os.path.dirname(os.path.dirname(__file__)), "data", "waveOverlays", DATE_STRING
+    )
+    done = os.path.join(waveOverlayDir, "done")
 
-        for i,h in enumerate(FORECAST_HOURS):
-            valid_time=globalWeather["valid_time"].isel(step=i).values
-            VALID_HOURS.append(np.datetime_as_string(valid_time, unit='s')+"Z")
+    for i, h in enumerate(FORECAST_HOURS):
+        valid_time = globalWeather["valid_time"].isel(step=i).values
+        VALID_HOURS.append(np.datetime_as_string(valid_time, unit="s") + "Z")
 
-        if os.path.exists(done):
-            print("Wave overlays already created")
-            return done
-        
-        parent=os.path.dirname(waveOverlayDir)
-        for dirs in os.listdir(parent):
-            if re.search(r'\d{8}', dirs) and dirs < DATE_STRING:
-                    shutil.rmtree(os.path.join(parent, dirs))
-        
-        y = np.linspace(np.pi, -np.pi, 1440)
-        mercLats = np.degrees(2 * np.arctan(np.exp(y)) - np.pi / 2)
-        
-        for i in range(len(VALID_HOURS)):
-            plt.imsave(os.path.join(waveOverlayDir, f"{VALID_HOURS[i]}.png"),globalWeather["swh"].isel(step=i).sel(latitude=mercLats, method="nearest").values, cmap="turbo", vmin=0, vmax=10)
-        open(done, "w").close()
-        
-        print("Wave overlays created successfully")
-        colors={}
-        cmap=matplotlib.colormaps['turbo']
-        for i in range(10):
-            norm_val=np.clip((i-0)/(10-0),0,1)
-            hex_code=mcolors.to_hex(cmap(norm_val))
-            colors[i]=hex_code
-        print('colors ',colors)
-        
+    if os.path.exists(done):
+        print("Wave overlays already created")
         return done
 
+    parent = os.path.dirname(waveOverlayDir)
+    for dirs in os.listdir(parent):
+        if re.search(r"\d{8}", dirs) and dirs < DATE_STRING:
+            shutil.rmtree(os.path.join(parent, dirs))
+
+    y = np.linspace(np.pi, -np.pi, 1440)
+    mercLats = np.degrees(2 * np.arctan(np.exp(y)) - np.pi / 2)
+
+    for i in range(len(VALID_HOURS)):
+        plt.imsave(
+            os.path.join(waveOverlayDir, f"{VALID_HOURS[i]}.png"),
+            globalWeather["swh"]
+            .isel(step=i)
+            .sel(latitude=mercLats, method="nearest")
+            .values,
+            cmap="turbo",
+            vmin=0,
+            vmax=10,
+        )
+    open(done, "w").close()
+
+    print("Wave overlays created successfully")
+    colors = {}
+    cmap = matplotlib.colormaps["turbo"]
+    for i in range(10):
+        norm_val = np.clip((i - 0) / (10 - 0), 0, 1)
+        hex_code = mcolors.to_hex(cmap(norm_val))
+        colors[i] = hex_code
+    print("colors ", colors)
+
+    return done
+
+
 def getWeatherForecast(weather_dir: str) -> str:
-        with _forecastLock:
-            out_path = os.path.join(weather_dir, f"weather_{DATE_STRING}_7day.nc")
-            if os.path.exists(out_path):
-                print(f"Weather forecast already exists for {DATE_STRING}")
-                return out_path
-            return combineWeatherForecast(downloadWeatherData(weather_dir), weather_dir)
+    with _forecastLock:
+        out_path = os.path.join(weather_dir, f"weather_{DATE_STRING}_7day.nc")
+        if os.path.exists(out_path):
+            print(f"Weather forecast already exists for {DATE_STRING}")
+            return out_path
+        return combineWeatherForecast(downloadWeatherData(weather_dir), weather_dir)
+
 
 def initializeWeatherData():
     data_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data")
@@ -183,17 +206,16 @@ def initializeWeatherData():
 
     getWeatherForecast(weather_dir)
     createWeatherOverlay(weather_dir)
-    
 
     if os.path.exists(os.path.join(weather_dir, "steps_" + DATE_STRING)):
         for file in os.listdir(weather_dir):
-            dataDate=re.search(r'\d{8}', file).group(0)
+            dataDate = re.search(r"\d{8}", file).group(0)
             if dataDate and dataDate < DATE_STRING:
                 if os.path.isdir(os.path.join(weather_dir, file)):
                     shutil.rmtree(os.path.join(weather_dir, file))
                 else:
                     os.remove(os.path.join(weather_dir, file))
-                
+
 
 if __name__ == "__main__":
     initializeWeatherData()

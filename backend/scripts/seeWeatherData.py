@@ -4,15 +4,17 @@ import matplotlib.pyplot as plt
 
 
 def seeWeatherData():
-    data_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data/weatherData")
+    data_dir = os.path.join(
+        os.path.dirname(os.path.dirname(__file__)), "data/weatherData"
+    )
     nc_path = os.path.join(data_dir, "weather_20261011_7day.nc")
 
     if os.path.exists(nc_path):
         ds = xr.open_dataset(nc_path)
         for step in range(len(ds.step)):
-            step_ds=ds.isel(step=step)
-            print(step_ds['valid_time'].values)
-            
+            step_ds = ds.isel(step=step)
+            print(step_ds["valid_time"].values)
+
         # Plot first forecast step for each variable
         # step0 = ds.isel(step=0)
         # for var_name, data in step0.data_vars.items():

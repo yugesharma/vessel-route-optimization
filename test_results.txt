@@ -1,0 +1,91 @@
+VESSEL ROUTE OPTIMIZATION - TEST RESULTS
+Date: Wed Dec  9 11:26:15 EST 2026
+
+========== BACKEND TESTS ==========
+============================= test session starts ==============================
+platform darwin -- Python 3.14.6, pytest-9.1.1, pluggy-1.6.0 -- /Users/henrygraves/Capstone_2026/marine_route_app/vessel-route-optimization/backend/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /Users/henrygraves/Capstone_2026/marine_route_app/vessel-route-optimization/backend
+configfile: pyproject.toml
+plugins: platformdirs-4.14.5, anyio-4.15.1
+collecting ... collected 18 items
+
+tests/system/test_environmental_data.py::test_ST03_retrieve_consistent_weather_from_saved_forecast PASSED [  5%]
+tests/system/test_route_geometry.py::test_ST01_calculate_route_with_two_ocean_coordinates PASSED [ 11%]
+tests/system/test_route_geometry.py::test_ST02_generate_route_avoiding_land PASSED [ 16%]
+tests/system/test_route_optimization.py::test_ST04_optimize_route_using_weather_and_vessel_model PASSED [ 22%]
+tests/system/test_route_optimization.py::test_ST05_recalculate_route_with_updated_fuel_time_preference PASSED [ 27%]
+tests/system/test_route_optimization.py::test_ST06_recalculate_route_with_updated_wave_height PASSED [ 33%]
+tests/system/test_route_optimization.py::test_ST07_no_feasible_route PASSED [ 38%]
+tests/system/test_route_optimization.py::test_ST08_timeout_route PASSED  [ 44%]
+tests/test_astar.py::test_astar PASSED                                   [ 50%]
+tests/test_astar.py::test_astar_timeout PASSED                           [ 55%]
+tests/test_astar.py::test_legCost PASSED                                 [ 61%]
+tests/test_astar.py::test_neighbors PASSED                               [ 66%]
+tests/test_astar.py::test_neighbor_distance PASSED                       [ 72%]
+tests/test_resistance.py::test_calmWaterResistance PASSED                [ 77%]
+tests/test_resistance.py::test_jonswap PASSED                            [ 83%]
+tests/test_resistance.py::test_snnmTransfer PASSED                       [ 88%]
+tests/test_resistance.py::test_waveAddedResistance PASSED                [ 94%]
+tests/test_resistance.py::test_windResistance PASSED                     [100%]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/henrygraves/Capstone_2026/marine_route_app/vessel-route-optimization/backend/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.14/site-packages/starlette/testclient.py:53
+  /Users/henrygraves/Capstone_2026/marine_route_app/vessel-route-optimization/backend/.venv/lib/python3.14/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+tests/system/test_environmental_data.py::test_ST03_retrieve_consistent_weather_from_saved_forecast
+  <frozen importlib._bootstrap>:491: RuntimeWarning: numpy.ndarray size changed, may indicate binary incompatibility. Expected 16 from C header, got 96 from PyObject
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 18 passed, 3 warnings in 3.06s ========================
+
+========== FRONTEND TESTS ==========
+
+> frontend@0.0.0 test
+> vitest run --reporter=verbose
+
+
+ RUN  v5.1.1 /Users/henrygraves/Capstone_2026/marine_route_app/vessel-route-optimization/frontend
+
+stdout | tests/system/DownloadRoute.test.ts > ST-09 Route Export > exports basic route waypoints in RTZ format
+<?xml version="1.0" encoding="UTF-8"?>
+            <route xmlns="http://cirm.org" version="1.2">
+            <routeInfo routeName="basicRoute_9-12-2026"/>
+            <waypoints>
+            <waypoint id="0"> <position lat ="37.000000" lon ="-7.000000" />
+        </waypoint>
+<waypoint id="1"> <position lat ="36.750000" lon ="-6.750000" />
+        </waypoint>
+<waypoint id="2"> <position lat ="36.500000" lon ="-6.500000" />
+        </waypoint>
+            </waypoints>
+            </route>
+
+stdout | tests/system/DownloadRoute.test.ts > ST-09 Route Export > exports optimized route waypoints in RTZ format
+<?xml version="1.0" encoding="UTF-8"?>
+            <route xmlns="http://cirm.org" version="1.2">
+            <routeInfo routeName="optimizedRoute_9-12-2026"/>
+            <waypoints>
+            <waypoint id="0"> <position lat ="37.000000" lon ="-7.000000" />
+        </waypoint>
+<waypoint id="1"> <position lat ="36.750000" lon ="-6.750000" />
+        </waypoint>
+<waypoint id="2"> <position lat ="36.500000" lon ="-6.500000" />
+        </waypoint>
+            </waypoints>
+            </route>
+
+ ✓ tests/system/DownloadRoute.test.ts > ST-09 Route Export > exports basic route waypoints in RTZ format 19ms
+ ✓ tests/system/DownloadRoute.test.ts > ST-09 Route Export > exports optimized route waypoints in RTZ format 4ms
+ ✓ tests/system/DownloadRoute.test.ts > ST-09 Route Export > normalizes longitude values during RTZ export 2ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  11:26:22
+   Duration  928ms (environment 94%, tests 3%, import 1%, transform 1%, worker 1%)
+

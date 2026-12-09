@@ -9,7 +9,7 @@ from services.environmentDataService import (
 from classes.route import Route
 from services.routingService import RoutingService, RouteSearchTimeout
 from classes.vessel import vsl
-from pydantic import BaseModel
+from classes.routeRequest import RouteRequest
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 import os
@@ -57,14 +57,6 @@ def geocode_location(location: str):
     lon = data["features"][0]["properties"]["lon"]
 
     return (lat, lon)
-
-
-class RouteRequest(BaseModel):
-    startPoint: tuple[float, float]
-    endPoint: tuple[float, float]
-    dateTime: str
-    fuelTimeWeight: float
-    maxWaveHeight: float
 
 
 @app.get("/geocode")

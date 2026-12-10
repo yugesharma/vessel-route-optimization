@@ -114,6 +114,8 @@ Requirements: Python 3.14+, uv, Node.js
 
 **Backend**
 
+Place the separately provided `.env` file in the `backend/` directory before starting the backend. This file contains the Geoapify API key used for place-name search and is not included in the repository.
+
 ```bash
 cd backend
 uv sync

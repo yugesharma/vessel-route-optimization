@@ -58,6 +58,7 @@ vessel-route-optimization/
 │   ├── classes/
 │   │   ├── navGrid.py
 │   │   ├── route.py
+│   │   ├── routeRequest.py
 │   │   └── vessel.py
 │   ├── services/
 │   │   ├── environmentDataService.py
@@ -102,7 +103,8 @@ vessel-route-optimization/
     │   │   └── WeatherSlider.tsx
     │   └── utils/
     │       ├── DownloadRoute.ts
-    │       └── TrackShip.ts
+    │       ├── TrackShip.ts
+    │       └── formatCoordinates.ts
     └── tests/
         └── system/
             └── DownloadRoute.test.ts
@@ -122,7 +124,7 @@ uv sync
 uv run fastapi dev main.py                 # http://localhost:8000
 ```
 
-The repository includes the precomputed 0.25° NetCDF sea mask at `backend/data/geographicData/sea_mask_0.25deg.nc`. It represents sea and land on the weather grid and uses Natural Earth 1:10m land data (https://www.naturalearthdata.com/). No separate sea mask download or generation is required. Place-name search uses Geoapify, configured through `backend/.env`.
+The repository includes the precomputed 0.25° NetCDF sea mask at `backend/data/geographicData/sea_mask_0.25deg.nc`. It represents sea and land on the weather grid and uses Natural Earth 1:10m land data (https://www.naturalearthdata.com/). No separate sea mask download or generation is required.
 
 On first start each day the backend downloads that day's 00z forecast (57 GRIB2 files), combines them into one NetCDF file and renders the wave overlays. This requires internet access and can take several minutes; later starts reuse the files. Wait for weather initialization to complete before generating routes. If the current day's forecast is not yet available from NOAA, retry once it is published.
 
@@ -170,7 +172,7 @@ Unit tests cover A* search, search timeout, route metric calculations, identical
 - A\* on a small grid goes straight in calm weather and routes around a block of high waves.
 
 - Route distance, duration, fuel consumption and average speed are checked against reconstructed route legs, geodesic distance and selected speeds.
-- A route with identical start and destination points returns zero distance, duration, fuel consumption and average speed.
+- A single-point route is verified to have zero distance, duration, fuel consumption and average speed.
 
 Backend system tests cover:
 

@@ -15,6 +15,7 @@ import { Waves } from 'lucide-react'
 import Legend from './Legend'
 import AnimatedMapBoat from './AnimatedBoat'
 import type { TrackPoint } from '../utils/TrackShip'
+import { formatCoordinates } from '../utils/formatCoordinates'
 
 type MapClickHandlerProps = {
   onMapClick: (latlng: [number, number]) => void
@@ -148,17 +149,17 @@ function MapView({
     if (selectingStart) {
       setStartPoint(latlng)
       setSelectingStart(false)
-      setStartLocation(`${latlng[0].toFixed(4)}, ${latlng[1].toFixed(4)}`)
+      setStartLocation(formatCoordinates(...latlng))
     } else {
       setEndPoint(latlng)
       setSelectingStart(true)
-      setEndLocation(`${latlng[0].toFixed(4)}, ${latlng[1].toFixed(4)}`)
+      setEndLocation(formatCoordinates(...latlng))
     }
   }
 
   const handleHover = (latlng: [number, number]) => {
     if (hoverRef.current) {
-      hoverRef.current.textContent = `${latlng[0].toFixed(4)}, ${latlng[1].toFixed(4)}`
+      hoverRef.current.textContent = formatCoordinates(...latlng)
     }
   }
 

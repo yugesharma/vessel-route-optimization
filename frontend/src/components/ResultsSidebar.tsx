@@ -1,6 +1,7 @@
 import RoutePreferences from './RoutePreferences'
 import { useState } from 'react'
 import { DownloadRoute } from '../utils/DownloadRoute'
+import { formatCoordinates } from '../utils/formatCoordinates'
 
 type ResultsSidebarProps = {
   startPoint: [number, number] | null
@@ -143,7 +144,7 @@ function ResultsSidebar({
       <h2>Route Results</h2>
       <div className="route-location">
         <h3>Departure</h3>
-        <p>{startPoint?.join(', ')}</p>
+        <p>{startPoint ? formatCoordinates(...startPoint) : null}</p>
         <p>
           {departureDate.toLocaleString('en-US', {
             weekday: 'long',
@@ -160,7 +161,7 @@ function ResultsSidebar({
       </div>
       <div className="route-location">
         <h3>Arrival</h3>
-        <p>{endPoint?.join(', ')}</p>
+        <p>{endPoint ? formatCoordinates(...endPoint) : null}</p>
         <p>
           {arrivalDate
             ? arrivalDate.toLocaleString('en-US', {
